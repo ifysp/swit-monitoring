@@ -39,7 +39,7 @@ class ManagePcSpecs extends ManageRecords
         foreach (PcSource::cases() as $source) {
             $tabs[$source->value] = Tab::make($source->getLabel())
                 ->badge(PcSpec::where('source', $source->value)->count())
-                ->modifyQueryUsing(fn (Builder $q) => $q->where('source', $source->value));
+                ->modifyQueryUsing(fn (Builder $query) => $query->where('source', $source->value));
         }
 
         return $tabs;
