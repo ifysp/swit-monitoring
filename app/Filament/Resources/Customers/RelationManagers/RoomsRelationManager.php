@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Customers\RelationManagers;
 
-// File: app/Filament/Resources/Customers/RelationManagers/RoomsRelationManager.php  (FILE BARU)
+// File: app/Filament/Resources/Customers/RelationManagers/RoomsRelationManager.php  (GANTI SELURUH ISI — versi T-06)
 // Tabel "Ruangan" yang tampil di halaman detail & ubah customer.
 
 use Filament\Actions\BulkActionGroup;
@@ -93,7 +93,17 @@ class RoomsRelationManager extends RelationManager
                     ->limit(50)
                     ->placeholder('-')
                     ->toggleable(),
-                // Kolom USG / PC / Produk ditambahkan di T-06 & T-09
+                TextColumn::make('usgUnits.serial_number')
+                    ->label('USG (SN)')
+                    ->badge()
+                    ->color('info')
+                    ->placeholder('-'),
+                TextColumn::make('workstations.hostname')
+                    ->label('PC')
+                    ->badge()
+                    ->color('gray')
+                    ->placeholder('-'),
+                // Kolom Produk ditambahkan di T-09
             ])
             ->filters([
                 TrashedFilter::make()->label('Data terhapus'),
