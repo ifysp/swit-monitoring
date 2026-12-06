@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
-// File: app/Models/Room.php  (FILE BARU)
-// Ruangan di dalam customer. Nanti (T-06) berisi unit USG & PC,
-// dan (T-09) menjadi lokasi instalasi ViewPoint/Tricefy.
+// File: app/Models/Room.php  (GANTI SELURUH ISI — versi T-06)
+// Ruangan di dalam customer. Berisi unit USG & PC, nanti (T-09) lokasi instalasi.
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Room extends Model
@@ -20,7 +20,17 @@ class Room extends Model
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
+    public function usgUnits(): HasMany
+    {
+        return $this->hasMany(UsgUnit::class);
+    }
+
+    public function workstations(): HasMany
+    {
+        return $this->hasMany(Workstation::class);
     }
 
     /** Label lengkap untuk dropdown, contoh: "RSUD Pasar Rebo — Poli Obgyn". */
