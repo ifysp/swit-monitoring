@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Customers;
 
 // File: app/Filament/Resources/Customers/CustomerResource.php  (FILE BARU)
-
+use App\Filament\Resources\Customers\RelationManagers\PurchaseOrdersRelationManager;
 use App\Enums\CustomerType;
 use App\Filament\Resources\Customers\Pages\CreateCustomer;
 use App\Filament\Resources\Customers\Pages\EditCustomer;
@@ -194,6 +194,7 @@ class CustomerResource extends Resource
     {
         return [
             RoomsRelationManager::class,
+            PurchaseOrdersRelationManager::class,
         ];
     }
 
