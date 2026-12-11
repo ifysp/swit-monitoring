@@ -30,6 +30,11 @@ class Customer extends Model
         return $this->hasMany(Room::class);
     }
 
+        public function purchaseOrders(): HasMany
+    {
+        return $this->hasMany(PurchaseOrder::class);
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Customer $c) {
