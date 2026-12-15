@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/Room.php  (GANTI SELURUH ISI — versi T-06)
+// File: app/Models/Room.php  (GANTI SELURUH ISI — versi T-09)
 // Ruangan di dalam customer. Berisi unit USG & PC, nanti (T-09) lokasi instalasi.
 
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +31,11 @@ class Room extends Model
     public function workstations(): HasMany
     {
         return $this->hasMany(Workstation::class);
+    }
+
+    public function installations(): HasMany
+    {
+        return $this->hasMany(Installation::class);
     }
 
     /** Label lengkap untuk dropdown, contoh: "RSUD Pasar Rebo — Poli Obgyn". */

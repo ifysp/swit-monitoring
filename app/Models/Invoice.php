@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
-// File: app/Models/Invoice.php  (FILE BARU)
+// File: app/Models/Invoice.php  (GANTI SELURUH ISI — versi T-09)
 
 use App\Enums\PaymentMethod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Invoice extends Model
@@ -36,6 +37,24 @@ class Invoice extends Model
     public function items(): HasMany
     {
         return $this->hasMany(InvoiceItem::class)->orderBy('sort');
+    }
+
+    public function installations(): HasManyThrough
+    {
+        return $this->hasManyThrough(Installation::class, InvoiceItem::class);
+    }
+
+    /** Sudah ada minimal 1 produk yang diinstal? (dipakai untuk mengunci data invoice) */
+    public function hasInstallations(): bool
+    {
+        return $this->installations()->exists();
+    }
+
+    /** Semua produk di invoice ini sudah diinstal? */
+    public function isFullyInstalled(): bool
+    {
+        return $this->items()->exists()
+            && $this->items()->whereDoesntHave('installation')->doesntExist();
     }
 
     /** Customer diambil lewat PO. */
