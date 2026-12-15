@@ -35,6 +35,11 @@ class PurchaseOrder extends Model
         return $this->hasMany(PurchaseOrderItem::class)->orderBy('sort');
     }
 
+        public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
     /** Ringkasan produk, contoh: "ViewPoint 6 ×1, Tricefy ×2". */
     public function getProductSummaryAttribute(): string
     {

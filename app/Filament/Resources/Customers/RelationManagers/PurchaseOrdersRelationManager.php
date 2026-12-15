@@ -40,7 +40,12 @@ class PurchaseOrdersRelationManager extends RelationManager
                     ->searchable(),
                 TextColumn::make('po_date')->label('Tanggal')->date('d/m/Y')->sortable(),
                 TextColumn::make('items.product')->label('Produk')->badge(),
-                // Kolom invoice & total ditambahkan di T-08
+                                TextColumn::make('invoices_count')
+                    ->label('Invoice')
+                    ->counts('invoices')
+                    ->badge()
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
+                    ->alignCenter(),
             ])
             ->headerActions([
                 Action::make('createPo')

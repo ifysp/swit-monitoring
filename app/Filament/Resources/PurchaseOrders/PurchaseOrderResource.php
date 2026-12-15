@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rules\Unique;
 use UnitEnum;
+use App\Filament\Resources\PurchaseOrders\RelationManagers\InvoicesRelationManager;
 
 class PurchaseOrderResource extends Resource
 {
@@ -220,7 +221,12 @@ class PurchaseOrderResource extends Resource
                     ->placeholder('Belum')
                     ->badge()
                     ->color(fn ($state) => $state ? 'success' : 'warning'),
-                // Kolom jumlah invoice & total ditambahkan di T-08
+                                TextColumn::make('invoices_count')
+                    ->label('Invoice')
+                    ->counts('invoices')
+                    ->badge()
+                    ->color(fn ($state) => $state ? 'success' : 'gray')
+                    ->alignCenter(),
             ])
             ->filters([
                 SelectFilter::make('customer_id')
@@ -259,6 +265,13 @@ class PurchaseOrderResource extends Resource
             ])
             ->emptyStateHeading('Belum ada purchase order')
             ->emptyStateDescription('Klik "PO baru" untuk mencatat PO dari rumah sakit / klinik.');
+    }
+
+        public static function getRelations(): array
+    {
+        return [
+            InvoicesRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

@@ -31,7 +31,10 @@ class ViewPurchaseOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
-            // Tombol "Buat invoice" ditambahkan di T-08
+                        \Filament\Actions\Action::make('createInvoice')
+                ->label('Buat invoice')
+                ->icon('heroicon-o-plus')
+                ->url(fn () => \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create', ['purchase_order' => $this->getRecord()->getKey()])),
             EditAction::make()->label('Ubah')->icon('heroicon-o-pencil-square'),
         ];
     }
