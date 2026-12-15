@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/InvoiceItem.php  (FILE BARU)
+// File: app/Models/InvoiceItem.php  (GANTI SELURUH ISI — versi T-09)
 // 1 baris = 1 produk (1 lisensi ViewPoint atau 1 akun Tricefy).
 // Di T-09 setiap item akan punya data instalasi (ruangan, USG, PC, dll).
 
@@ -10,6 +10,7 @@ use App\Enums\Product;
 use App\Enums\TricefyPlan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class InvoiceItem extends Model
 {
@@ -34,6 +35,11 @@ class InvoiceItem extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class)->withTrashed();
+    }
+
+    public function installation(): HasOne
+    {
+        return $this->hasOne(Installation::class);
     }
 
     /**

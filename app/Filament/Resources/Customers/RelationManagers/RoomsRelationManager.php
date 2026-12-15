@@ -103,7 +103,11 @@ class RoomsRelationManager extends RelationManager
                     ->badge()
                     ->color('gray')
                     ->placeholder('-'),
-                // Kolom Produk ditambahkan di T-09
+                TextColumn::make('installations.product_label')
+                    ->label('Produk')
+                    ->badge()
+                    ->color('success')
+                    ->placeholder('-'),
             ])
             ->filters([
                 TrashedFilter::make()->label('Data terhapus'),

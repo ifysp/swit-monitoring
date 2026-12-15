@@ -49,6 +49,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 use UnitEnum;
+use App\Filament\Resources\Invoices\RelationManagers\InstallationsRelationManager;
 
 class InvoiceResource extends Resource
 {
@@ -197,8 +198,10 @@ class InvoiceResource extends Resource
                 ->description('1 baris = 1 lisensi ViewPoint atau 1 akun Tricefy.')
                 ->columnSpanFull()
                 ->schema([
-                    Repeater::make('items')
+                        Repeater::make('items')
                         ->hiddenLabel()
+                        ->disabled(fn (?Invoice $record) => (bool) $record?->hasInstallations())
+                        ->hint(fn (?Invoice $record) => $record?->hasInstallations() ? '🔒 Terkunci: instalasi sudah dimulai' : null)
                         ->relationship()
                         ->orderColumn('sort')
                         ->minItems(1)
@@ -424,6 +427,13 @@ class InvoiceResource extends Resource
             ])
             ->emptyStateHeading('Belum ada invoice')
             ->emptyStateDescription('Buat invoice dari halaman detail PO, atau klik "Invoice baru".');
+    }
+
+        public static function getRelations(): array
+    {
+        return [
+            InstallationsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
