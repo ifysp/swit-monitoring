@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Invoices\RelationManagers;
 
-// File: app/Filament/Resources/Invoices/RelationManagers/InstallationsRelationManager.php  (FILE BARU — buat folder RelationManagers)
+// File: app/Filament/Resources/Invoices/RelationManagers/InstallationsRelationManager.php  (GANTI SELURUH ISI — versi T-10)
 // Tabel "Instalasi" di halaman detail invoice: 1 baris = 1 produk (item invoice).
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
+use App\Enums\LicenseType;
 use App\Enums\Product;
+use App\Filament\Support\LicenseActions;
 use App\Models\Installation;
 use App\Models\InvoiceItem;
 use App\Models\Room;
@@ -205,7 +207,7 @@ class InstallationsRelationManager extends RelationManager
             ->recordTitleAttribute('product')
             ->paginated(false)
             ->modifyQueryUsing(fn (Builder $query) => $query->with([
-                'installation.room', 'installation.usgUnit.usgModel', 'installation.workstation',
+                'installation.room', 'installation.usgUnit.usgModel', 'installation.workstation', 'installation.activeLicense',
             ]))
             ->columns([
                 TextColumn::make('product')
@@ -237,6 +239,25 @@ class InstallationsRelationManager extends RelationManager
                     })
                     ->placeholder('-')
                     ->wrap(),
+
+                TextColumn::make('license_status')
+                    ->label('Lisensi')
+                    ->state(fn (InvoiceItem $record) => match (true) {
+                        $record->product !== Product::Viewpoint || ! $record->installation => null,
+                        ! $record->installation->activeLicense => 'Belum ada',
+                        default => $record->installation->activeLicense->type->getLabel(),
+                    })
+                    ->badge()
+                    ->color(fn (InvoiceItem $record) => match ($record->installation?->activeLicense?->type) {
+                        LicenseType::Final => 'success',
+                        LicenseType::Temporary => 'warning',
+                        default => 'danger',
+                    })
+                    ->description(fn (InvoiceItem $record) => $record->installation?->activeLicense?->type === LicenseType::Temporary
+                        ? 'dari ' . $record->installation->activeLicense->source_site_id
+                        : null)
+                    ->url(fn (InvoiceItem $record) => $record->installation?->activeLicense?->file_url, shouldOpenInNewTab: true)
+                    ->placeholder('-'),
 
                 TextColumn::make('install_status')
                     ->label('Status')
@@ -289,6 +310,9 @@ class InstallationsRelationManager extends RelationManager
 
                         Notification::make()->title('Data instalasi tersimpan.')->success()->send();
                     }),
+
+                LicenseActions::uploadForItem(),
+                LicenseActions::historyForItem(),
 
                 Action::make('cancelInstall')
                     ->label('Batalkan')

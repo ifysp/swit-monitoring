@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/Installation.php  (FILE BARU)
+// File: app/Models/Installation.php  (GANTI SELURUH ISI — versi T-10)
 // Data instalasi 1 item invoice di 1 ruangan.
 // PENTING: password disimpan terenkripsi memakai APP_KEY di .env.
 //          Jika APP_KEY berubah, password lama TIDAK BISA dibaca lagi.
@@ -10,6 +10,8 @@ namespace App\Models;
 use App\Enums\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Installation extends Model
 {
@@ -53,6 +55,18 @@ class Installation extends Model
     public function workstation(): BelongsTo
     {
         return $this->belongsTo(Workstation::class)->withTrashed();
+    }
+
+    /** Semua lisensi ViewPoint (riwayat), terbaru dulu. */
+    public function licenses(): HasMany
+    {
+        return $this->hasMany(VpLicense::class)->latest('issued_at')->latest('id');
+    }
+
+    /** Lisensi yang sedang dipakai. */
+    public function activeLicense(): HasOne
+    {
+        return $this->hasOne(VpLicense::class)->where('is_active', true);  // selalu hanya 1 yang aktif
     }
 
     /** Label produk untuk tabel ruangan, contoh: "ViewPoint 6". */
