@@ -2,12 +2,13 @@
 
 namespace App\Filament\Resources\Invoices\RelationManagers;
 
-// File: app/Filament/Resources/Invoices/RelationManagers/InstallationsRelationManager.php  (GANTI SELURUH ISI — versi T-10)
+// File: app/Filament/Resources/Invoices/RelationManagers/InstallationsRelationManager.php  (GANTI SELURUH ISI — versi T-11)
 // Tabel "Instalasi" di halaman detail invoice: 1 baris = 1 produk (item invoice).
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
 use App\Enums\LicenseType;
 use App\Enums\Product;
+use App\Filament\Support\ActivationActions;
 use App\Filament\Support\LicenseActions;
 use App\Models\Installation;
 use App\Models\InvoiceItem;
@@ -15,6 +16,7 @@ use App\Models\Room;
 use App\Models\UsgUnit;
 use App\Models\Workstation;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -207,7 +209,7 @@ class InstallationsRelationManager extends RelationManager
             ->recordTitleAttribute('product')
             ->paginated(false)
             ->modifyQueryUsing(fn (Builder $query) => $query->with([
-                'installation.room', 'installation.usgUnit.usgModel', 'installation.workstation', 'installation.activeLicense',
+                'installation.room', 'installation.usgUnit.usgModel', 'installation.workstation', 'installation.activeLicense', 'installation.activation',
             ]))
             ->columns([
                 TextColumn::make('product')
@@ -257,6 +259,18 @@ class InstallationsRelationManager extends RelationManager
                         ? 'dari ' . $record->installation->activeLicense->source_site_id
                         : null)
                     ->url(fn (InvoiceItem $record) => $record->installation?->activeLicense?->file_url, shouldOpenInNewTab: true)
+                    ->placeholder('-'),
+
+                TextColumn::make('activation_status')
+                    ->label('Aktivasi')
+                    ->state(fn (InvoiceItem $record) => $record->product === Product::Tricefy && $record->installation
+                        ? Installation::tricefyStatusLabel($record->installation->tricefy_status)
+                        : null)
+                    ->badge()
+                    ->color(fn (InvoiceItem $record) => Installation::tricefyStatusColor($record->installation?->tricefy_status))
+                    ->description(fn (InvoiceItem $record) => $record->installation?->activation
+                        ? $record->installation->activation->activated_at?->format('d/m/Y') . ' – ' . $record->installation->activation->expires_at?->format('d/m/Y')
+                        : null)
                     ->placeholder('-'),
 
                 TextColumn::make('install_status')
@@ -311,8 +325,13 @@ class InstallationsRelationManager extends RelationManager
                         Notification::make()->title('Data instalasi tersimpan.')->success()->send();
                     }),
 
+                ActivationActions::activateForItem(),
                 LicenseActions::uploadForItem(),
-                LicenseActions::historyForItem(),
+
+                // Aksi tambahan di menu titik tiga (⋮)
+                ActionGroup::make([
+                    ActivationActions::credentialsForItem(),
+                    LicenseActions::historyForItem(),
 
                 Action::make('cancelInstall')
                     ->label('Batalkan')
@@ -326,6 +345,7 @@ class InstallationsRelationManager extends RelationManager
                         $record->installation?->delete();
                         Notification::make()->title('Data instalasi dibatalkan.')->success()->send();
                     }),
+                ]),
             ])
             ->emptyStateHeading('Invoice ini belum punya produk');
     }
