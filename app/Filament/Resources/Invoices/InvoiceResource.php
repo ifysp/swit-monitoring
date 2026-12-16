@@ -294,6 +294,8 @@ class InvoiceResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
+            \Filament\Schemas\Components\View::make('filament.invoice-progress')
+                ->columnSpanFull(),
             Section::make('Data invoice')
                 ->columns(4)
                 ->columnSpanFull()
@@ -381,7 +383,6 @@ class InvoiceResource extends Resource
                         ->fontFamily('mono')
                         ->url(fn (Invoice $record) => $record->tax_invoice_file ? Storage::disk('public')->url($record->tax_invoice_file) : null, shouldOpenInNewTab: true),
                 ]),
-            // Tampilan tahapan (stepper) dirombak di T-14
         ]);
     }
 
@@ -429,7 +430,17 @@ class InvoiceResource extends Resource
                         default => 'warning',
                     })
                     ->alignEnd(),
-                // Kolom Progres ditambahkan di T-14
+                TextColumn::make('progress')
+                    ->label('Progres')
+                    ->state(fn (Invoice $record) => $record->progressPercent())
+                    ->formatStateUsing(fn ($state) => $state . '%')
+                    ->badge()
+                    ->color(fn ($state) => match (true) {
+                        $state >= 100 => 'success',
+                        $state >= 50 => 'info',
+                        default => 'warning',
+                    })
+                    ->description(fn (Invoice $record) => 'Tahap: ' . ($record->currentStage()['label'] ?? 'Selesai')),
             ])
             ->filters([
                 SelectFilter::make('customer')

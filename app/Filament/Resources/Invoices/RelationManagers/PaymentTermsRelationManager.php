@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Invoices\RelationManagers;
 
-// File: app/Filament/Resources/Invoices/RelationManagers/PaymentTermsRelationManager.php  (FILE BARU)
+// File: app/Filament/Resources/Invoices/RelationManagers/PaymentTermsRelationManager.php  (GANTI SELURUH ISI — versi T-14)
 // Tabel "Penagihan" di halaman detail invoice.
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
@@ -15,12 +15,34 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class PaymentTermsRelationManager extends RelationManager
 {
     protected static string $relationship = 'paymentTerms';
 
     protected static ?string $title = 'Penagihan';
+
+    /** Badge di tab: "Clear" atau jumlah termin lunas, contoh "1/3". */
+    public static function getBadge(Model $ownerRecord, string $pageClass): ?string
+    {
+        if ($ownerRecord->isCleared()) {
+            return 'Clear';
+        }
+
+        $total = $ownerRecord->paymentTerms()->count();
+
+        return $total ? $ownerRecord->paymentTerms()->whereNotNull('paid_at')->count() . '/' . $total : null;
+    }
+
+    public static function getBadgeColor(Model $ownerRecord, string $pageClass): ?string
+    {
+        return match (true) {
+            $ownerRecord->isCleared() => 'success',
+            $ownerRecord->paymentTerms()->overdue()->exists() => 'danger',
+            default => 'warning',
+        };
+    }
 
     public function isReadOnly(): bool
     {
