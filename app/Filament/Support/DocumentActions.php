@@ -2,7 +2,7 @@
 
 namespace App\Filament\Support;
 
-// File: app/Filament/Support/DocumentActions.php  (FILE BARU — di app/Filament/Support)
+// File: app/Filament/Support/DocumentActions.php  (GANTI SELURUH ISI — versi T-13)
 // Aksi Berita Acara & Tukar Faktur di halaman detail invoice (record = Invoice).
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
@@ -125,8 +125,8 @@ class DocumentActions
             ->label('Batalkan tukar faktur')
             ->icon(Heroicon::OutlinedXMark)
             ->color('danger')
-            ->visible(fn (Invoice $record) => $record->isFakturDone())
-            // T-13: tidak bisa dibatalkan bila sudah ada pembayaran
+            // tidak bisa dibatalkan bila sudah ada pembayaran tercatat
+            ->visible(fn (Invoice $record) => $record->isFakturDone() && ! $record->hasPayments())
             ->requiresConfirmation()
             ->modalDescription('Data tukar faktur dihapus dari invoice ini.')
             ->action(function (Invoice $record): void {

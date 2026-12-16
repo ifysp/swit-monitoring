@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/Invoice.php  (GANTI SELURUH ISI — versi T-12)
+// File: app/Models/Invoice.php  (GANTI SELURUH ISI — versi T-13)
 
 use App\Enums\PaymentMethod;
 use App\Enums\Product;
@@ -60,6 +60,53 @@ class Invoice extends Model
     {
         return $this->items()->exists()
             && $this->items()->whereDoesntHave('installation')->doesntExist();
+    }
+
+    public function paymentTerms(): HasMany
+    {
+        return $this->hasMany(PaymentTerm::class)->orderBy('term_number');
+    }
+
+    /** Total yang sudah dibayar. */
+    public function getPaidAmountAttribute(): int
+    {
+        return (int) $this->paymentTerms()->whereNotNull('paid_at')->sum('amount');
+    }
+
+    /** Sisa tagihan = harga final - terbayar. */
+    public function getOutstandingAmountAttribute(): int
+    {
+        return max(0, (int) $this->final_price - $this->paid_amount);
+    }
+
+    /** Total nominal semua termin yang dijadwalkan. */
+    public function getScheduledAmountAttribute(): int
+    {
+        return (int) $this->paymentTerms()->sum('amount');
+    }
+
+    public function hasPayments(): bool
+    {
+        return $this->paymentTerms()->whereNotNull('paid_at')->exists();
+    }
+
+    /** Jadwal termin sudah dibuat & totalnya = harga final? */
+    public function isScheduleValid(): bool
+    {
+        return $this->paymentTerms()->exists() && $this->scheduled_amount === (int) $this->final_price;
+    }
+
+    /** CLEAR = jadwal valid & semua termin lunas. */
+    public function isCleared(): bool
+    {
+        return $this->isScheduleValid()
+            && $this->paymentTerms()->whereNull('paid_at')->doesntExist();
+    }
+
+    /** null = boleh mencatat pembayaran; string = alasan belum boleh. */
+    public function paymentBlockedReason(): ?string
+    {
+        return $this->isFakturDone() ? null : 'Tukar faktur belum dilakukan.';
     }
 
     /** Semua item Tricefy sudah diaktivasi? (true bila invoice tidak punya Tricefy) */
