@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-// File: app/Models/Invoice.php  (GANTI SELURUH ISI — versi T-12)
+// File: app/Models/Invoice.php  (GANTI SELURUH ISI — versi T-14)
 
 use App\Enums\PaymentMethod;
 use App\Enums\Product;
+use App\Support\Rupiah;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -62,6 +63,53 @@ class Invoice extends Model
             && $this->items()->whereDoesntHave('installation')->doesntExist();
     }
 
+    public function paymentTerms(): HasMany
+    {
+        return $this->hasMany(PaymentTerm::class)->orderBy('term_number');
+    }
+
+    /** Total yang sudah dibayar. */
+    public function getPaidAmountAttribute(): int
+    {
+        return (int) $this->paymentTerms()->whereNotNull('paid_at')->sum('amount');
+    }
+
+    /** Sisa tagihan = harga final - terbayar. */
+    public function getOutstandingAmountAttribute(): int
+    {
+        return max(0, (int) $this->final_price - $this->paid_amount);
+    }
+
+    /** Total nominal semua termin yang dijadwalkan. */
+    public function getScheduledAmountAttribute(): int
+    {
+        return (int) $this->paymentTerms()->sum('amount');
+    }
+
+    public function hasPayments(): bool
+    {
+        return $this->paymentTerms()->whereNotNull('paid_at')->exists();
+    }
+
+    /** Jadwal termin sudah dibuat & totalnya = harga final? */
+    public function isScheduleValid(): bool
+    {
+        return $this->paymentTerms()->exists() && $this->scheduled_amount === (int) $this->final_price;
+    }
+
+    /** CLEAR = jadwal valid & semua termin lunas. */
+    public function isCleared(): bool
+    {
+        return $this->isScheduleValid()
+            && $this->paymentTerms()->whereNull('paid_at')->doesntExist();
+    }
+
+    /** null = boleh mencatat pembayaran; string = alasan belum boleh. */
+    public function paymentBlockedReason(): ?string
+    {
+        return $this->isFakturDone() ? null : 'Tukar faktur belum dilakukan.';
+    }
+
     /** Semua item Tricefy sudah diaktivasi? (true bila invoice tidak punya Tricefy) */
     public function isFullyActivated(): bool
     {
@@ -95,6 +143,114 @@ class Invoice extends Model
             ! $this->isBaDone() => 'Berita acara belum diisi.',
             ! $this->isFullyActivated() => 'Masih ada akun Tricefy yang belum diaktivasi.',
             default => null,
+        };
+    }
+
+    // ================= TAHAPAN (T-14) =================
+
+    /**
+     * 7 tahap invoice. Tiap tahap: key, label, done, date, note.
+     * Urutan: Invoice → Instalasi → Aktivasi → Berita acara → Tukar faktur → Pembayaran → Clear
+     */
+    public function stages(): array
+    {
+        $itemCount = $this->items()->count();
+        $installedCount = $this->installations()->count();
+
+        $tricefyCount = $this->items()->where('product', Product::Tricefy->value)->count();
+        $installationIds = $this->installations()->pluck('installations.id');
+        $activatedCount = TricefyActivation::whereIn('installation_id', $installationIds)->count();
+
+        $paid = $this->paymentTerms()->whereNotNull('paid_at');
+        $termCount = $this->paymentTerms()->count();
+        $paidCount = (clone $paid)->count();
+
+        $fullyInstalled = $itemCount > 0 && $installedCount >= $itemCount;
+
+        return [
+            [
+                'key' => 'invoice',
+                'label' => 'Invoice',
+                'done' => true,
+                'date' => $this->invoice_date,
+                'note' => Rupiah::format($this->final_price),
+            ],
+            [
+                'key' => 'instalasi',
+                'label' => 'Instalasi',
+                'done' => $fullyInstalled,
+                'date' => $fullyInstalled ? $this->installations()->max('installed_at') : null,
+                'note' => "{$installedCount}/{$itemCount} produk",
+            ],
+            [
+                'key' => 'aktivasi',
+                'label' => 'Aktivasi',
+                'done' => $fullyInstalled && $activatedCount >= $tricefyCount,
+                'date' => $tricefyCount && $activatedCount >= $tricefyCount
+                    ? TricefyActivation::whereIn('installation_id', $installationIds)->max('activated_at')
+                    : null,
+                'note' => $tricefyCount ? "{$activatedCount}/{$tricefyCount} akun Tricefy" : 'Tidak ada Tricefy',
+            ],
+            [
+                'key' => 'ba',
+                'label' => 'Berita acara',
+                'done' => $this->isBaDone(),
+                'date' => $this->ba_date,
+                'note' => null,
+            ],
+            [
+                'key' => 'faktur',
+                'label' => 'Tukar faktur',
+                'done' => $this->isFakturDone(),
+                'date' => $this->faktur_date,
+                'note' => $this->tax_invoice_number ? "FP {$this->tax_invoice_number}" : null,
+            ],
+            [
+                'key' => 'pembayaran',
+                'label' => 'Pembayaran',
+                'done' => $paidCount > 0,
+                'date' => (clone $paid)->min('paid_at'),
+                'note' => $termCount ? "{$paidCount}/{$termCount} termin" : 'Jadwal belum dibuat',
+            ],
+            [
+                'key' => 'clear',
+                'label' => 'Clear',
+                'done' => $this->isCleared(),
+                'date' => $this->isCleared() ? (clone $paid)->max('paid_at') : null,
+                'note' => $this->isCleared() ? 'Lunas' : 'Sisa ' . Rupiah::format($this->outstanding_amount),
+            ],
+        ];
+    }
+
+    /** Persentase tahap selesai, contoh 5 dari 7 = 71. */
+    public function progressPercent(?array $stages = null): int
+    {
+        $stages ??= $this->stages();
+
+        return (int) round(collect($stages)->where('done', true)->count() / count($stages) * 100);
+    }
+
+    /** Tahap yang sedang berjalan (tahap pertama yang belum selesai). */
+    public function currentStage(?array $stages = null): ?array
+    {
+        return collect($stages ?? $this->stages())->firstWhere('done', false);
+    }
+
+    /** Petunjuk langkah berikutnya untuk admin. */
+    public function nextStepHint(?array $stages = null): string
+    {
+        $current = $this->currentStage($stages);
+
+        return match ($current['key'] ?? null) {
+            'instalasi' => 'Isi data instalasi tiap produk di tab Instalasi.',
+            'aktivasi' => 'Aktivasi akun Tricefy di tab Instalasi.',
+            'ba' => 'Klik tombol "Berita acara" di kanan atas.',
+            'faktur' => $this->fakturBlockedReason() ?? 'Klik tombol "Tukar faktur" di kanan atas.',
+            'pembayaran' => $this->isScheduleValid()
+                ? 'Catat pembayaran termin di tab Penagihan.'
+                : 'Atur jadwal termin di tab Penagihan, lalu catat pembayaran.',
+            'clear' => 'Sisa tagihan ' . Rupiah::format($this->outstanding_amount) . ' — catat pembayaran termin berikutnya di tab Penagihan.',
+            default => 'Semua tahap selesai. 🎉',
         };
     }
 
