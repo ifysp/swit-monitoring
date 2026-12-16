@@ -346,7 +346,39 @@ class InvoiceResource extends Resource
                             TextEntry::make('notes')->label('Catatan')->placeholder('-'),
                         ]),
                 ]),
-            // Tahapan (Instalasi → Aktivasi → BA → Tukar faktur → Penagihan) ditambahkan di T-09 s.d. T-14
+                        Section::make('Berita acara & tukar faktur')
+                ->columns(4)
+                ->columnSpanFull()
+                ->schema([
+                    TextEntry::make('ba_date')
+                        ->label('Tanggal BA')
+                        ->date('d/m/Y')
+                        ->placeholder('Belum'),
+                    TextEntry::make('ba_file')
+                        ->label('File BA')
+                        ->placeholder('-')
+                        ->formatStateUsing(fn ($state) => $state ? 'Lihat file' : null)
+                        ->url(fn (Invoice $record) => $record->ba_file ? Storage::disk('public')->url($record->ba_file) : null, shouldOpenInNewTab: true)
+                        ->color('primary')
+                        ->icon(Heroicon::OutlinedPaperClip),
+                    TextEntry::make('faktur_date')
+                        ->label('Tanggal tukar faktur')
+                        ->date('d/m/Y')
+                        ->placeholder('Belum'),
+                    TextEntry::make('faktur_receipt_file')
+                        ->label('Tanda terima')
+                        ->placeholder('-')
+                        ->formatStateUsing(fn ($state) => $state ? 'Lihat file' : null)
+                        ->url(fn (Invoice $record) => $record->faktur_receipt_file ? Storage::disk('public')->url($record->faktur_receipt_file) : null, shouldOpenInNewTab: true)
+                        ->color('primary')
+                        ->icon(Heroicon::OutlinedPaperClip),
+                    TextEntry::make('tax_invoice_number')
+                        ->label('No. faktur pajak')
+                        ->placeholder('-')
+                        ->fontFamily('mono')
+                        ->url(fn (Invoice $record) => $record->tax_invoice_file ? Storage::disk('public')->url($record->tax_invoice_file) : null, shouldOpenInNewTab: true),
+                ]),
+            // Tampilan tahapan (stepper) dirombak di T-14
         ]);
     }
 
