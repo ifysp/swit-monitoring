@@ -50,6 +50,7 @@ use Illuminate\Database\Eloquent\SoftDeletingScope;
 use Illuminate\Support\Facades\Storage;
 use UnitEnum;
 use App\Filament\Resources\Invoices\RelationManagers\InstallationsRelationManager;
+use App\Filament\Resources\Invoices\RelationManagers\PaymentTermsRelationManager;
 
 class InvoiceResource extends Resource
 {
@@ -166,6 +167,7 @@ class InvoiceResource extends Resource
 
                     TextInput::make('final_price')
                         ->label('Harga final (grand total)')
+                        ->disabled(fn (?Invoice $record) => (bool) $record?->hasPayments())
                         ->prefix('Rp')
                         ->required()
                         ->mask(RawJs::make('$money($input, \',\', \'.\', 0)'))
@@ -175,6 +177,7 @@ class InvoiceResource extends Resource
 
                     ToggleButtons::make('payment_method')
                         ->label('Pembayaran')
+                        ->disabled(fn (?Invoice $record) => (bool) $record?->hasPayments())
                         ->options(PaymentMethod::class)
                         ->default(PaymentMethod::Cash->value)
                         ->inline()
@@ -380,17 +383,6 @@ class InvoiceResource extends Resource
                         ->fontFamily('mono')
                         ->url(fn (Invoice $record) => $record->tax_invoice_file ? Storage::disk('public')->url($record->tax_invoice_file) : null, shouldOpenInNewTab: true),
                 ]),
-                            TextColumn::make('progress')
-                    ->label('Progres')
-                    ->state(fn (Invoice $record) => $record->progressPercent())
-                    ->formatStateUsing(fn ($state) => $state . '%')
-                    ->badge()
-                    ->color(fn ($state) => match (true) {
-                        $state >= 100 => 'success',
-                        $state >= 50 => 'info',
-                        default => 'warning',
-                    })
-                    ->description(fn (Invoice $record) => 'Tahap: ' . ($record->currentStage()['label'] ?? 'Selesai')),
         ]);
     }
 
@@ -427,7 +419,28 @@ class InvoiceResource extends Resource
                     ->sortable(),
 
                 TextColumn::make('payment_method')->label('Bayar')->badge(),
-                // Kolom Sisa tagihan & Progres ditambahkan di T-13 / T-14
+                TextColumn::make('outstanding')
+                    ->label('Sisa')
+                    ->state(fn (Invoice $record) => $record->outstanding_amount)
+                    ->formatStateUsing(fn ($state, Invoice $record) => $record->isCleared() ? 'Clear' : Rupiah::format($state))
+                    ->badge()
+                    ->color(fn (Invoice $record) => match (true) {
+                        $record->isCleared() => 'success',
+                        $record->paymentTerms()->overdue()->exists() => 'danger',
+                        default => 'warning',
+                    })
+                    ->alignEnd(),
+                TextColumn::make('progress')
+                    ->label('Progres')
+                    ->state(fn (Invoice $record) => $record->progressPercent())
+                    ->formatStateUsing(fn ($state) => $state . '%')
+                    ->badge()
+                    ->color(fn ($state) => match (true) {
+                        $state >= 100 => 'success',
+                        $state >= 50 => 'info',
+                        default => 'warning',
+                    })
+                    ->description(fn (Invoice $record) => 'Tahap: ' . ($record->currentStage()['label'] ?? 'Selesai')),
             ])
             ->filters([
                 SelectFilter::make('customer')
@@ -477,6 +490,7 @@ class InvoiceResource extends Resource
     {
         return [
             InstallationsRelationManager::class,
+            PaymentTermsRelationManager::class,
         ];
     }
 
