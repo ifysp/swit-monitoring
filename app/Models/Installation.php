@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/Installation.php  (GANTI SELURUH ISI — versi T-11)
+// File: app/Models/Installation.php  (GANTI SELURUH ISI — versi R-01)
 // Data instalasi 1 item invoice di 1 ruangan.
 // PENTING: password disimpan terenkripsi memakai APP_KEY di .env.
 //          Jika APP_KEY berubah, password lama TIDAK BISA dibaca lagi.
@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Installation extends Model
 {
     protected $fillable = [
-        'invoice_item_id', 'room_id', 'usg_unit_id', 'workstation_id', 'installed_at',
+        'invoice_item_id', 'room_id', 'usg_unit_id', 'workstation_id', 'delivered_workstation_id', 'installed_at',
         'app_version', 'site_id',
         'account_email', 'email_password', 'tricefy_password', 'account_id',
         'notes',
@@ -52,9 +52,16 @@ class Installation extends Model
         return $this->belongsTo(UsgUnit::class)->withTrashed();
     }
 
+    /** PC tempat produk diinstal. */
     public function workstation(): BelongsTo
     {
         return $this->belongsTo(Workstation::class)->withTrashed();
+    }
+
+    /** PC SWIT yang diserahkan ke RS pada instalasi ini (bisa berbeda dari tempat instal). */
+    public function deliveredWorkstation(): BelongsTo
+    {
+        return $this->belongsTo(Workstation::class, 'delivered_workstation_id')->withTrashed();
     }
 
     /** Semua lisensi ViewPoint (riwayat), terbaru dulu. */

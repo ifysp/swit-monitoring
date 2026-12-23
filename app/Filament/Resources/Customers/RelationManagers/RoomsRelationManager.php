@@ -10,7 +10,7 @@ use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ForceDeleteAction;
+use App\Filament\Support\SafeForceDelete;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -122,7 +122,7 @@ class RoomsRelationManager extends RelationManager
                 EditAction::make()->iconButton()->tooltip('Ubah'),
                 DeleteAction::make()->iconButton()->tooltip('Hapus'),
                 RestoreAction::make()->iconButton()->tooltip('Pulihkan'),
-                ForceDeleteAction::make()->iconButton()->tooltip('Hapus permanen'),
+                SafeForceDelete::make('Ruangan ini masih punya data instalasi.')->iconButton()->tooltip('Hapus permanen'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

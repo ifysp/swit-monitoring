@@ -2,11 +2,12 @@
 
 namespace App\Models;
 
-// File: app/Models/Customer.php  (FILE BARU)
+// File: app/Models/Customer.php  (GANTI SELURUH ISI — versi R-01)
 
 use App\Enums\CustomerType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Customer extends Model
@@ -30,9 +31,15 @@ class Customer extends Model
         return $this->hasMany(Room::class);
     }
 
-        public function purchaseOrders(): HasMany
+    public function purchaseOrders(): HasMany
     {
         return $this->hasMany(PurchaseOrder::class);
+    }
+
+    /** Semua PC yang berada di ruangan-ruangan customer ini (R-01). */
+    public function workstations(): HasManyThrough
+    {
+        return $this->hasManyThrough(Workstation::class, Room::class);
     }
 
     protected static function booted(): void

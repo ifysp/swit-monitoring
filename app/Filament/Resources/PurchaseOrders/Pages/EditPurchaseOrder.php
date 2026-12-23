@@ -6,7 +6,7 @@ namespace App\Filament\Resources\PurchaseOrders\Pages;
 
 use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\ForceDeleteAction;
+use App\Filament\Support\SafeForceDelete;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -22,7 +22,7 @@ class EditPurchaseOrder extends EditRecord
             DeleteAction::make()
                 ->modalDescription('PO dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
             RestoreAction::make(),
-            ForceDeleteAction::make(),
+            SafeForceDelete::make('Hapus dulu invoice dari PO ini.'),
         ];
     }
 

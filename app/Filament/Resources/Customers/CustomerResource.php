@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Customers;
 
-// File: app/Filament/Resources/Customers/CustomerResource.php  (FILE BARU)
+// File: app/Filament/Resources/Customers/CustomerResource.php  (GANTI SELURUH ISI — versi R-01)
 use App\Filament\Resources\Customers\RelationManagers\PurchaseOrdersRelationManager;
 use App\Enums\CustomerType;
 use App\Filament\Resources\Customers\Pages\CreateCustomer;
@@ -10,6 +10,7 @@ use App\Filament\Resources\Customers\Pages\EditCustomer;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Filament\Resources\Customers\RelationManagers\RoomsRelationManager;
+use App\Filament\Resources\Customers\RelationManagers\WorkstationsRelationManager;
 use App\Models\Customer;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
@@ -195,6 +196,7 @@ class CustomerResource extends Resource
         return [
             RoomsRelationManager::class,
             PurchaseOrdersRelationManager::class,
+            WorkstationsRelationManager::class,
         ];
     }
 
