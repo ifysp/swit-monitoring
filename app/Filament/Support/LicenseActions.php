@@ -131,6 +131,42 @@ class LicenseActions
             ->modalCancelActionLabel('Tutup');
     }
 
+    // ================= Aksi untuk tabel instalasi customer (record = Installation) =================
+
+    public static function uploadForInstallation(): Action
+    {
+        return Action::make('license')
+            ->label(fn (Installation $record) => $record->activeLicense ? 'Ganti lisensi' : 'Upload lisensi')
+            ->icon(Heroicon::OutlinedKey)
+            ->color(fn (Installation $record) => $record->activeLicense?->type === LicenseType::Final ? 'gray' : 'warning')
+            ->visible(fn (Installation $record) => $record->isViewpoint())
+            ->modalHeading('Lisensi ViewPoint')
+            ->modalDescription(fn (Installation $record) => 'Site ID instalasi: ' . ($record->site_id ?? '-'))
+            ->modalWidth('2xl')
+            ->modalSubmitActionLabel('Simpan lisensi')
+            ->schema(static::form())
+            ->action(function (Installation $record, array $data): void {
+                static::store($record, $data);
+                Notification::make()->title('Lisensi tersimpan.')->success()->send();
+            });
+    }
+
+    public static function historyForInstallation(): Action
+    {
+        return Action::make('licenseHistory')
+            ->label('Riwayat lisensi')
+            ->icon(Heroicon::OutlinedClock)
+            ->color('gray')
+            ->visible(fn (Installation $record) => $record->isViewpoint() && $record->licenses()->exists())
+            ->modalHeading('Riwayat lisensi')
+            ->modalWidth('4xl')
+            ->modalContent(fn (Installation $record) => view('filament.license-history', [
+                'licenses' => $record->licenses()->with('user')->get(),
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Tutup');
+    }
+
     // ================= Aksi untuk menu Lisensi ViewPoint (record = VpLicense) =================
 
     public static function replaceWithFinal(): Action

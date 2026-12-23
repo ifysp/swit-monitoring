@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/Customer.php  (GANTI SELURUH ISI — versi R-01)
+// File: app/Models/Customer.php  (GANTI SELURUH ISI — versi R-03)
 
 use App\Enums\CustomerType;
 use Illuminate\Database\Eloquent\Model;
@@ -34,6 +34,18 @@ class Customer extends Model
     public function purchaseOrders(): HasMany
     {
         return $this->hasMany(PurchaseOrder::class);
+    }
+
+    /** Semua instalasi (baru & data lama) di ruangan-ruangan customer ini (R-03). */
+    public function installations(): HasManyThrough
+    {
+        return $this->hasManyThrough(Installation::class, Room::class);
+    }
+
+    /** Catatan kunjungan / troubleshoot (R-03). */
+    public function serviceVisits(): HasMany
+    {
+        return $this->hasMany(ServiceVisit::class)->latest('visited_at')->latest('id');
     }
 
     /** Semua PC yang berada di ruangan-ruangan customer ini (R-01). */

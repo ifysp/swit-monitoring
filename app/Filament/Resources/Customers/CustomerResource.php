@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Customers;
 
-// File: app/Filament/Resources/Customers/CustomerResource.php  (GANTI SELURUH ISI — versi R-01)
+// File: app/Filament/Resources/Customers/CustomerResource.php  (GANTI SELURUH ISI — versi R-03)
 use App\Filament\Resources\Customers\RelationManagers\PurchaseOrdersRelationManager;
 use App\Enums\CustomerType;
 use App\Filament\Resources\Customers\Pages\CreateCustomer;
@@ -10,6 +10,8 @@ use App\Filament\Resources\Customers\Pages\EditCustomer;
 use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Filament\Resources\Customers\Pages\ViewCustomer;
 use App\Filament\Resources\Customers\RelationManagers\RoomsRelationManager;
+use App\Filament\Resources\Customers\RelationManagers\InstallationsRelationManager;
+use App\Filament\Resources\Customers\RelationManagers\ServiceVisitsRelationManager;
 use App\Filament\Resources\Customers\RelationManagers\WorkstationsRelationManager;
 use App\Models\Customer;
 use BackedEnum;
@@ -196,7 +198,9 @@ class CustomerResource extends Resource
         return [
             RoomsRelationManager::class,
             PurchaseOrdersRelationManager::class,
+            InstallationsRelationManager::class,
             WorkstationsRelationManager::class,
+            ServiceVisitsRelationManager::class,
         ];
     }
 

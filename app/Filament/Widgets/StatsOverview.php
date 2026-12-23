@@ -65,14 +65,14 @@ class StatsOverview extends StatsOverviewWidget
 
         // --- Produk ---
         $vpInstalled = Installation::query()
-            ->whereHas('invoiceItem', fn (Builder $item) => $item->where('product', Product::Viewpoint->value))
+            ->where('product', Product::Viewpoint->value)
             ->count();
 
         $tricefyActive = Installation::query()
             ->whereHas('activation', fn (Builder $a) => $a->whereDate('expires_at', '>=', now()->toDateString()))
             ->count();
         $tricefyPending = Installation::query()
-            ->whereHas('invoiceItem', fn (Builder $item) => $item->where('product', Product::Tricefy->value))
+            ->where('product', Product::Tricefy->value)
             ->whereDoesntHave('activation')
             ->count();
 

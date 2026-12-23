@@ -41,6 +41,7 @@ class ActivityLog extends Model
         VpLicense::class => 'Lisensi ViewPoint',
         TricefyActivation::class => 'Aktivasi Tricefy',
         PaymentTerm::class => 'Termin penagihan',
+        ServiceVisit::class => 'Kunjungan',
     ];
 
     public const EVENT_LABELS = [

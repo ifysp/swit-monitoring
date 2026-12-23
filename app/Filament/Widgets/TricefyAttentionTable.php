@@ -28,7 +28,7 @@ class TricefyAttentionTable extends TableWidget
             ->description('Belum aktivasi atau berakhir ≤ ' . TricefyActivation::WARNING_DAYS . ' hari')
             ->query(fn () => Installation::query()
                 ->with(['room.customer', 'activation'])
-                ->whereHas('invoiceItem', fn (Builder $item) => $item->where('product', Product::Tricefy->value))
+                ->where('product', Product::Tricefy->value)
                 ->where(fn (Builder $w) => $w
                     ->whereDoesntHave('activation')
                     ->orWhereHas('activation', fn (Builder $a) => $a->whereDate('expires_at', '<=', $warn)))

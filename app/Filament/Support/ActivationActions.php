@@ -33,7 +33,7 @@ class ActivationActions
 
     protected static function form(Installation $installation): array
     {
-        $years = $installation->invoiceItem?->contract_years;
+        $years = $installation->contract_years_value;
 
         return [
             DatePicker::make('activated_at')
@@ -55,7 +55,7 @@ class ActivationActions
                 ->afterOrEqual('activated_at')
                 ->helperText($years
                     ? "Otomatis dari masa kontrak {$years} tahun. Bisa diubah bila berbeda."
-                    : 'Masa kontrak belum diisi di invoice — isi tanggal berakhir manual.'),
+                    : 'Masa kontrak belum diisi — isi tanggal berakhir manual.'),
 
             Textarea::make('notes')->label('Catatan')->rows(2),
         ];
@@ -71,7 +71,7 @@ class ActivationActions
 
         return [
             'activated_at' => $start,
-            'expires_at' => static::expiryFor($start, $installation->invoiceItem?->contract_years),
+            'expires_at' => static::expiryFor($start, $installation->contract_years_value),
         ];
     }
 
@@ -123,7 +123,7 @@ class ActivationActions
         return static::baseActivate('activate')
             ->label(fn (Installation $record) => $record->activation ? 'Ubah aktivasi' : 'Aktivasi')
             ->color(fn (Installation $record) => $record->activation ? 'gray' : 'warning')
-            ->modalDescription(fn (Installation $record) => $record->account_email . ' · ' . $record->invoiceItem?->summary)
+            ->modalDescription(fn (Installation $record) => $record->account_email . ' · ' . $record->summary)
             ->fillForm(fn (Installation $record) => static::fill($record))
             ->schema(fn (Installation $record) => static::form($record))
             ->action(fn (Installation $record, array $data) => static::store($record, $data));

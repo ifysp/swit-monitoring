@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
         // Log aktivitas (T-17): semua perubahan pada data berikut dicatat
         foreach ([
             Customer::class, Room::class, UsgModel::class, UsgUnit::class, Workstation::class,
-            PurchaseOrder::class, Invoice::class, Installation::class, VpLicense::class,
+            PurchaseOrder::class, Invoice::class, Installation::class, VpLicense::class, \App\Models\ServiceVisit::class,
             TricefyActivation::class, PaymentTerm::class,
         ] as $model) {
             $model::observe(ActivityObserver::class);

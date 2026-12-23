@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-// File: app/Models/Installation.php  (GANTI SELURUH ISI — versi R-01)
-// Data instalasi 1 item invoice di 1 ruangan.
+// File: app/Models/Installation.php  (GANTI SELURUH ISI — versi R-03)
+// Data instalasi 1 item invoice di 1 ruangan — atau instalasi lama (is_legacy) tanpa PO/invoice.
 // PENTING: password disimpan terenkripsi memakai APP_KEY di .env.
 //          Jika APP_KEY berubah, password lama TIDAK BISA dibaca lagi.
 
@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Installation extends Model
 {
     protected $fillable = [
-        'invoice_item_id', 'room_id', 'usg_unit_id', 'workstation_id', 'delivered_workstation_id', 'installed_at',
+        'invoice_item_id', 'product', 'is_legacy', 'legacy_reference', 'contract_years',
+        'room_id', 'usg_unit_id', 'workstation_id', 'delivered_workstation_id', 'installed_at',
         'app_version', 'site_id',
         'account_email', 'email_password', 'tricefy_password', 'account_id',
         'notes',
@@ -32,6 +33,8 @@ class Installation extends Model
     {
         return [
             'installed_at' => 'date',
+            'product' => Product::class,
+            'is_legacy' => 'boolean',
             'email_password' => 'encrypted',
             'tricefy_password' => 'encrypted',
         ];
@@ -129,17 +132,49 @@ class Installation extends Model
     /** Label produk untuk tabel ruangan, contoh: "ViewPoint 6". */
     public function getProductLabelAttribute(): ?string
     {
-        return $this->invoiceItem?->product?->getLabel();
+        return $this->product?->getLabel();
     }
 
     public function isViewpoint(): bool
     {
-        return $this->invoiceItem?->product === Product::Viewpoint;
+        return $this->product === Product::Viewpoint;
+    }
+
+    /** Masa kontrak Tricefy: dari item invoice, atau isian manual untuk data lama. */
+    public function getContractYearsValueAttribute(): ?int
+    {
+        return $this->invoiceItem?->contract_years ?? $this->contract_years;
+    }
+
+    /** Sumber data: "INV-001" atau "Data lama (PO-xyz)". */
+    public function getSourceLabelAttribute(): string
+    {
+        if ($this->is_legacy) {
+            return 'Data lama' . ($this->legacy_reference ? " ({$this->legacy_reference})" : '');
+        }
+
+        return $this->invoiceItem?->invoice?->invoice_number ?? '-';
+    }
+
+    /** Ringkasan produk: dari item invoice, atau keterangan data lama. */
+    public function getSummaryAttribute(): ?string
+    {
+        return $this->invoiceItem?->summary
+            ?? ($this->is_legacy ? trim('Data lama ' . ($this->contract_years ? "· kontrak {$this->contract_years} th" : '')) : null);
+    }
+
+    public function scopeForProduct($query, Product $product)
+    {
+        return $query->where('product', $product->value);
     }
 
     protected static function booted(): void
     {
         static::saving(function (Installation $installation) {
+            if (! $installation->product && $installation->invoice_item_id) {
+                $installation->product = InvoiceItem::find($installation->invoice_item_id)?->product;
+            }
+
             $installation->site_id = $installation->site_id ? strtoupper(trim($installation->site_id)) : null;
             $installation->account_email = $installation->account_email ? strtolower(trim($installation->account_email)) : null;
         });

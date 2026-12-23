@@ -70,7 +70,7 @@ class Reports extends Page
         return Invoice::query()
             ->with(['purchaseOrder.customer', 'items', 'paymentTerms'])
             ->whereBetween('invoice_date', [$this->from, $this->until])
-            ->when($this->customerId, fn (Builder $q) => $q->whereHas('purchaseOrder', fn (Builder $po) => $po->where('customer_id', $this->customerId)))
+            ->when($this->customerId, fn (Builder $query) => $query->whereHas('purchaseOrder', fn (Builder $po) => $po->where('customer_id', $this->customerId)))
             ->orderBy('invoice_date')
             ->get();
     }
@@ -81,7 +81,7 @@ class Reports extends Page
             ->with('invoice.purchaseOrder.customer')
             ->whereHas('invoice')
             ->whereBetween('due_date', [$this->from, $this->until])
-            ->when($this->customerId, fn (Builder $q) => $q->whereHas('invoice.purchaseOrder', fn (Builder $po) => $po->where('customer_id', $this->customerId)))
+            ->when($this->customerId, fn (Builder $query) => $query->whereHas('invoice.purchaseOrder', fn (Builder $po) => $po->where('customer_id', $this->customerId)))
             ->orderBy('due_date')
             ->get();
     }
@@ -92,7 +92,7 @@ class Reports extends Page
             ->whereHas('invoice')
             ->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$this->from, $this->until])
-            ->when($this->customerId, fn (Builder $q) => $q->whereHas('invoice.purchaseOrder', fn (Builder $po) => $po->where('customer_id', $this->customerId)));
+            ->when($this->customerId, fn (Builder $query) => $query->whereHas('invoice.purchaseOrder', fn (Builder $po) => $po->where('customer_id', $this->customerId)));
     }
 
     protected function paidOf(Invoice $invoice): int
@@ -241,15 +241,15 @@ class Reports extends Page
     {
         $rows = Installation::query()
             ->with(['room.customer', 'usgUnit.usgModel', 'workstation.drives', 'deliveredWorkstation', 'invoiceItem.invoice', 'activeLicense', 'activation'])
-            ->when($this->customerId, fn (Builder $q) => $q->whereHas('room', fn (Builder $r) => $r->where('customer_id', $this->customerId)))
+            ->when($this->customerId, fn (Builder $query) => $query->whereHas('room', fn (Builder $room) => $room->where('customer_id', $this->customerId)))
             ->get()
             ->sortBy(fn (Installation $i) => ($i->room?->customer?->name ?? '') . ($i->room?->name ?? ''))
             ->map(fn (Installation $i) => [
                 $i->room?->customer?->name,
                 $i->room?->name,
-                $i->invoiceItem?->product,
-                $i->invoiceItem?->summary,
-                $i->invoiceItem?->invoice?->invoice_number,
+                $i->product,
+                $i->summary,
+                $i->source_label,
                 $i->installed_at,
                 $i->usgUnit?->serial_number,
                 $i->usgUnit?->usgModel?->full_name,
@@ -265,7 +265,7 @@ class Reports extends Page
             ]);
 
         return ExcelExport::download('daftar-instalasi', [
-            'Customer', 'Ruangan', 'Produk', 'Paket', 'No. invoice', 'Tanggal instalasi',
+            'Customer', 'Ruangan', 'Produk', 'Paket', 'No. invoice / sumber', 'Tanggal instalasi',
             'SN USG', 'Model USG', 'PC tempat instal', 'Kepemilikan PC', 'PC SWIT diserahkan (lain)', 'Versi VP', 'Site ID', 'Lisensi',
             'Akun Tricefy', 'Aktif sejak', 'Berakhir',
         ], $rows->values(), 'Daftar instalasi & aset');
@@ -275,7 +275,7 @@ class Reports extends Page
     {
         $rows = Workstation::query()
             ->with(['room.customer', 'drives', 'handedOverInvoice'])
-            ->when($this->customerId, fn (Builder $q) => $q->whereHas('room', fn (Builder $r) => $r->where('customer_id', $this->customerId)))
+            ->when($this->customerId, fn (Builder $query) => $query->whereHas('room', fn (Builder $room) => $room->where('customer_id', $this->customerId)))
             ->orderBy('asset_code')
             ->get()
             ->map(fn (Workstation $pc) => [
@@ -299,7 +299,7 @@ class Reports extends Page
     {
         $rows = Customer::query()
             ->withCount('rooms')
-            ->when($this->customerId, fn (Builder $q) => $q->whereKey($this->customerId))
+            ->when($this->customerId, fn (Builder $query) => $query->whereKey($this->customerId))
             ->orderBy('name')
             ->get()
             ->map(fn (Customer $c) => [

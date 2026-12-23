@@ -99,7 +99,7 @@ class ActivityObserver
         try {
             return match (true) {
                 $model instanceof PaymentTerm => ($model->invoice?->invoice_number ?? '?') . ' termin ' . $model->term_number,
-                $model instanceof Installation => ($model->invoiceItem?->product?->getLabel() ?? 'Produk') . ' — ' . ($model->invoiceItem?->invoice?->invoice_number ?? '?'),
+                $model instanceof Installation => ($model->product?->getLabel() ?? 'Produk') . ' — ' . $model->source_label,
                 $model instanceof TricefyActivation => $model->installation?->account_email ?? '#' . $model->getKey(),
                 $model instanceof VpLicense => 'Site ' . ($model->installation?->site_id ?? '?'),
                 $model instanceof Room => ($model->customer?->name ?? '?') . ' — ' . $model->name,

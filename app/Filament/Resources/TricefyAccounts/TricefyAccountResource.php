@@ -44,7 +44,7 @@ class TricefyAccountResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->whereHas('invoiceItem', fn (Builder $item) => $item->where('product', Product::Tricefy->value));
+            ->where('product', Product::Tricefy->value);
     }
 
     public static function table(Table $table): Table
@@ -70,7 +70,7 @@ class TricefyAccountResource extends Resource
                     ->searchable()
                     ->description(fn (Installation $record) => $record->account_id ? "ID {$record->account_id}" : null),
 
-                TextColumn::make('invoiceItem.summary')
+                TextColumn::make('summary')
                     ->label('Paket')
                     ->description(fn (Installation $record) => 'USG ' . ($record->usgUnit?->serial_number ?? '-')),
 

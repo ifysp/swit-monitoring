@@ -105,7 +105,7 @@ class ReminderCollector
 
         return Installation::query()
             ->with(['room.customer', 'activation'])
-            ->whereHas('invoiceItem', fn (Builder $item) => $item->where('product', Product::Tricefy->value))
+            ->where('product', Product::Tricefy->value)
             ->whereHas('activation', fn (Builder $a) => $a->whereDate('expires_at', '<=', $this->today->copy()->addDays(max($before))->toDateString())
                 ->whereDate('expires_at', '>=', $this->today->toDateString()))
             ->get()
