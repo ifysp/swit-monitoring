@@ -428,6 +428,6 @@ class WorkstationResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Stok PC di gudang';
+        return 'Stok PC Di Gudang';
     }
 }

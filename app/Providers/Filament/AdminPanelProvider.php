@@ -9,6 +9,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
+use Filament\View\PanelsRenderHook;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\SecurityHeaders;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -60,9 +61,14 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Lapangan'),
                 NavigationGroup::make('Keuangan'),
                 NavigationGroup::make('Perangkat'),
-                NavigationGroup::make('Master Data')->collapsed(),
-                NavigationGroup::make('Lainnya')->collapsed(),
+                NavigationGroup::make('Lainnya'),
             ])
+
+            // Tombol ganti tema terang / gelap di sebelah pencarian (UI-01)
+            ->renderHook(
+                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+                fn (): string => view('filament.theme-toggle')->render(),
+            )
 
             // ---------- Auto-discover ----------
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
