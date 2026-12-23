@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Invoices\RelationManagers;
 
-// File: app/Filament/Resources/Invoices/RelationManagers/InstallationsRelationManager.php  (GANTI SELURUH ISI — versi R-01)
+// File: app/Filament/Resources/Invoices/RelationManagers/InstallationsRelationManager.php  (GANTI SELURUH ISI — versi R-03)
 // Tabel "Instalasi" di halaman detail invoice: 1 baris = 1 produk (item invoice).
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
@@ -65,7 +65,7 @@ class InstallationsRelationManager extends RelationManager
     }
 
     /** Pilihan USG: yang ada di ruangan terpilih + yang masih di gudang + yang sedang dipilih. */
-    protected static function usgOptions(?int $roomId, ?int $selectedId): array
+    public static function usgOptions(?int $roomId, ?int $selectedId): array
     {
         return UsgUnit::query()
             ->with('usgModel')
@@ -116,8 +116,39 @@ class InstallationsRelationManager extends RelationManager
             ->all();
     }
 
+    /** Form tambah USG (model + SN) — dipakai di instalasi & catat instalasi lama. */
+    public static function newUsgForm(): array
+    {
+        return [
+            Select::make('usg_model_id')
+                ->label('Model USG')
+                ->options(fn () => UsgModel::query()->where('is_active', true)->orderBy('brand')->orderBy('model')
+                    ->get()->mapWithKeys(fn (UsgModel $m) => [$m->id => trim("{$m->brand} {$m->model}")])->all())
+                ->searchable()
+                ->required(),
+            TextInput::make('serial_number')
+                ->label('Serial number (SN)')
+                ->helperText('Ketik persis seperti di label mesin.')
+                ->required()
+                ->maxLength(100)
+                ->unique(table: 'usg_units', column: 'serial_number')
+                ->validationMessages(['unique' => 'SN ini sudah terdaftar — pilih dari daftar.']),
+        ];
+    }
+
+    /** USG baru langsung tercatat milik RS di ruangan instalasi. */
+    public static function createUsg(array $data, $roomId): int
+    {
+        return UsgUnit::create([
+            'usg_model_id' => $data['usg_model_id'],
+            'serial_number' => strtoupper(trim($data['serial_number'])),
+            'room_id' => $roomId,
+            'status' => 'aktif',
+        ])->getKey();
+    }
+
     /** Form singkat "+ PC milik RS" (dipakai di createOptionForm). */
-    protected static function newRsPcForm(): array
+    public static function newRsPcForm(): array
     {
         return [
             TextInput::make('hostname')->label('Hostname / nama PC')->required()->maxLength(100),
@@ -130,11 +161,11 @@ class InstallationsRelationManager extends RelationManager
         ];
     }
 
-    protected static function createRsPc(array $data, ?int $roomId): int
+    public static function createRsPc(array $data, $roomId, string $ownership = 'milik_rs'): int
     {
         $pc = Workstation::create([
             ...collect($data)->except('drives')->all(),
-            'ownership' => PcOwnership::MilikRs->value,
+            'ownership' => $ownership,
             'status' => 'aktif',
             'room_id' => $roomId,
         ]);
@@ -225,28 +256,9 @@ class InstallationsRelationManager extends RelationManager
                         ->disabled(fn ($get) => blank($get('room_id')))
                         ->placeholder(fn ($get) => $get('room_id') ? 'Pilih SN' : 'Pilih ruangan dulu')
                         ->helperText('Cocokkan dengan SN di label mesin. Belum terdaftar? Klik ikon + untuk menambah USG (model & SN) — langsung tercatat milik RS di ruangan ini.')
-                        ->createOptionForm([
-                            Select::make('usg_model_id')
-                                ->label('Model USG')
-                                ->options(fn () => UsgModel::query()->where('is_active', true)->orderBy('brand')->orderBy('model')
-                                    ->get()->mapWithKeys(fn (UsgModel $m) => [$m->id => trim("{$m->brand} {$m->model}")])->all())
-                                ->searchable()
-                                ->required(),
-                            TextInput::make('serial_number')
-                                ->label('Serial number (SN)')
-                                ->helperText('Ketik persis seperti di label mesin.')
-                                ->required()
-                                ->maxLength(100)
-                                ->unique(table: 'usg_units', column: 'serial_number')
-                                ->validationMessages(['unique' => 'SN ini sudah terdaftar — pilih dari daftar.']),
-                        ])
+                        ->createOptionForm(static::newUsgForm())
                         ->createOptionModalHeading('Tambah alat USG')
-                        ->createOptionUsing(fn (array $data, $get) => UsgUnit::create([
-                            'usg_model_id' => $data['usg_model_id'],
-                            'serial_number' => strtoupper(trim($data['serial_number'])),
-                            'room_id' => $get('room_id'),
-                            'status' => 'aktif',
-                        ])->getKey()),
+                        ->createOptionUsing(fn (array $data, $get) => static::createUsg($data, $get('room_id'))),
 
                     // ---------- PC tempat instal ----------
                     ToggleButtons::make('pc_source')
@@ -481,7 +493,7 @@ class InstallationsRelationManager extends RelationManager
 
                             Installation::updateOrCreate(
                                 ['invoice_item_id' => $record->getKey()],
-                                $data,
+                                [...$data, 'product' => $record->product, 'is_legacy' => false],
                             );
                         });
 

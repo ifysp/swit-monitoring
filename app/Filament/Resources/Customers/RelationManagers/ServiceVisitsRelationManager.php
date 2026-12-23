@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Filament\Resources\Customers\RelationManagers;
+
+// File: app/Filament/Resources/Customers/RelationManagers/ServiceVisitsRelationManager.php  (FILE BARU — R-03)
+// Tab "Kunjungan" di detail customer — riwayat troubleshoot / maintenance customer ini.
+
+use App\Filament\Resources\ServiceVisits\ServiceVisitResource;
+use Filament\Actions\CreateAction;
+use Filament\Resources\RelationManagers\RelationManager;
+use Filament\Schemas\Schema;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+
+class ServiceVisitsRelationManager extends RelationManager
+{
+    protected static string $relationship = 'serviceVisits';
+
+    protected static ?string $title = 'Kunjungan';
+
+    public function isReadOnly(): bool
+    {
+        return false;
+    }
+
+    public function form(Schema $schema): Schema
+    {
+        return $schema->components(ServiceVisitResource::formFields(withCustomer: false));
+    }
+
+    public function table(Table $table): Table
+    {
+        return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('room'))
+            ->defaultSort('visited_at', 'desc')
+            ->columns(ServiceVisitResource::tableColumns(withCustomer: false))
+            ->filters(ServiceVisitResource::tableFilters())
+            ->headerActions([
+                CreateAction::make()->label('Catat kunjungan')->icon('heroicon-o-plus')->modalWidth('3xl'),
+            ])
+            ->recordActions(ServiceVisitResource::tableActions())
+            ->emptyStateHeading('Belum ada catatan kunjungan')
+            ->emptyStateDescription('Klik "Catat kunjungan" setelah visit / troubleshoot.');
+    }
+}

@@ -103,9 +103,9 @@ class ReminderCollector
     {
         $before = config('swit.reminders.tricefy_days_before', [60, 30, 7, 0]);
 
-        return Installation::query()
+        return Installation::query()->activeSite()
             ->with(['room.customer', 'activation'])
-            ->whereHas('invoiceItem', fn (Builder $item) => $item->where('product', Product::Tricefy->value))
+            ->where('product', Product::Tricefy->value)
             ->whereHas('activation', fn (Builder $a) => $a->whereDate('expires_at', '<=', $this->today->copy()->addDays(max($before))->toDateString())
                 ->whereDate('expires_at', '>=', $this->today->toDateString()))
             ->get()
@@ -138,7 +138,7 @@ class ReminderCollector
     {
         $every = max(1, (int) config('swit.reminders.temp_license_every', 30));
 
-        return VpLicense::query()
+        return VpLicense::query()->activeSite()
             ->with('installation.room.customer')
             ->where('is_active', true)
             ->where('type', LicenseType::Temporary->value)

@@ -22,7 +22,8 @@ class EditPurchaseOrder extends EditRecord
             DeleteAction::make()
                 ->modalDescription('PO dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
             RestoreAction::make(),
-            SafeForceDelete::make('Hapus dulu invoice dari PO ini.'),
+            SafeForceDelete::make()
+                ->modalDescription('PERMANEN: PO ini beserta semua invoice, pembayaran, instalasi, lisensi & aktivasinya akan dihapus dan tidak bisa dikembalikan.'),
         ];
     }
 
