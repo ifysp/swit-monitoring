@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Enums\PaymentMethod;
 use App\Enums\Product;
 use App\Support\Rupiah;
+use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Invoice extends Model
 {
     use SoftDeletes;
+    use CascadesSoftDeletes;
 
     protected $fillable = [
         'purchase_order_id', 'invoice_number', 'invoice_date', 'final_price',
@@ -258,6 +260,12 @@ class Invoice extends Model
     public function getCustomerAttribute(): ?Customer
     {
         return $this->purchaseOrder?->customer;
+    }
+
+    /** Ikut terhapus / dipulihkan bersama data ini. */
+    public function cascadeDeletes(): array
+    {
+        return ['installations'];
     }
 
     protected static function booted(): void

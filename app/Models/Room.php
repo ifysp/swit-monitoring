@@ -5,6 +5,7 @@ namespace App\Models;
 // File: app/Models/Room.php  (GANTI SELURUH ISI — versi T-09)
 // Ruangan di dalam customer. Berisi unit USG & PC, nanti (T-09) lokasi instalasi.
 
+use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Room extends Model
 {
     use SoftDeletes;
+    use CascadesSoftDeletes;
 
     protected $fillable = [
         'customer_id', 'name', 'location', 'pic_name', 'pic_phone', 'notes',
@@ -42,6 +44,12 @@ class Room extends Model
     public function getFullNameAttribute(): string
     {
         return ($this->customer?->name ?? '?') . ' — ' . $this->name;
+    }
+
+    /** Ikut terhapus / dipulihkan bersama data ini. */
+    public function cascadeDeletes(): array
+    {
+        return ['installations', 'usgUnits', 'workstations'];
     }
 
     protected static function booted(): void

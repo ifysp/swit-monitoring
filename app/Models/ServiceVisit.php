@@ -7,12 +7,17 @@ namespace App\Models;
 
 use App\Enums\VisitResult;
 use App\Enums\VisitType;
+use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Auth;
 
 class ServiceVisit extends Model
 {
+    use CascadesSoftDeletes;
+    use SoftDeletes;
+
     protected $fillable = [
         'customer_id', 'room_id', 'installation_id', 'visited_at', 'type', 'technician',
         'complaint', 'action_taken', 'result', 'attachments', 'notes', 'user_id',
@@ -46,6 +51,12 @@ class ServiceVisit extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Ikut terhapus / dipulihkan bersama data ini. */
+    public function cascadeDeletes(): array
+    {
+        return [];
     }
 
     protected static function booted(): void

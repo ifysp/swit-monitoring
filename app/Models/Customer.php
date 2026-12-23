@@ -5,6 +5,7 @@ namespace App\Models;
 // File: app/Models/Customer.php  (GANTI SELURUH ISI — versi R-03)
 
 use App\Enums\CustomerType;
+use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Customer extends Model
 {
     use SoftDeletes;
+    use CascadesSoftDeletes;
 
     protected $fillable = [
         'name', 'type', 'city', 'province', 'address',
@@ -54,22 +56,18 @@ class Customer extends Model
         return $this->hasManyThrough(Workstation::class, Room::class);
     }
 
+    /** Ikut terhapus / dipulihkan bersama data ini. */
+    public function cascadeDeletes(): array
+    {
+        return ['rooms', 'purchaseOrders', 'serviceVisits'];
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Customer $c) {
             $c->name = trim(preg_replace('/\s+/', ' ', $c->name));
         });
 
-        // Hapus customer (soft) -> ruangan ikut terhapus (soft)
-        static::deleting(function (Customer $c) {
-            if (! $c->isForceDeleting()) {
-                $c->rooms()->each(fn (Room $r) => $r->delete());
-            }
-        });
-
-        // Pulihkan customer -> ruangan ikut dipulihkan
-        static::restoring(function (Customer $c) {
-            $c->rooms()->onlyTrashed()->each(fn (Room $r) => $r->restore());
-        });
+        // Hapus / pulihkan: ruangan, PO, kunjungan ikut — lihat cascadeDeletes() & trait CascadesSoftDeletes
     }
 }

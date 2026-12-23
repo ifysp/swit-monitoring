@@ -5,6 +5,7 @@ namespace App\Models;
 // File: app/Models/PurchaseOrder.php  (FILE BARU)
 // 1 PO bisa punya banyak invoice (relasi invoices() ditambahkan di T-08).
 
+use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class PurchaseOrder extends Model
 {
     use SoftDeletes;
+    use CascadesSoftDeletes;
 
     protected $fillable = [
         'customer_id', 'po_number', 'po_date', 'file_path', 'notes',
@@ -46,6 +48,12 @@ class PurchaseOrder extends Model
         return $this->items
             ->map(fn (PurchaseOrderItem $item) => $item->product->getLabel() . ' ×' . $item->quantity)
             ->implode(', ');
+    }
+
+    /** Ikut terhapus / dipulihkan bersama data ini. */
+    public function cascadeDeletes(): array
+    {
+        return ['invoices'];
     }
 
     protected static function booted(): void

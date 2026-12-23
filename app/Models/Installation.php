@@ -8,13 +8,18 @@ namespace App\Models;
 //          Jika APP_KEY berubah, password lama TIDAK BISA dibaca lagi.
 
 use App\Enums\Product;
+use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Installation extends Model
 {
+    use CascadesSoftDeletes;
+    use SoftDeletes;
+
     protected $fillable = [
         'invoice_item_id', 'product', 'is_legacy', 'legacy_reference', 'contract_years',
         'room_id', 'usg_unit_id', 'workstation_id', 'delivered_workstation_id', 'installed_at',
@@ -172,6 +177,12 @@ class Installation extends Model
     public function scopeForProduct($query, Product $product)
     {
         return $query->where('product', $product->value);
+    }
+
+    /** Ikut terhapus / dipulihkan bersama data ini. */
+    public function cascadeDeletes(): array
+    {
+        return [];
     }
 
     protected static function booted(): void
