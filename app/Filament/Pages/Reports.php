@@ -239,7 +239,7 @@ class Reports extends Page
 
     public function exportAssets()
     {
-        $rows = Installation::query()
+        $rows = Installation::query()->activeSite()
             ->with(['room.customer', 'usgUnit.usgModel', 'workstation.drives', 'deliveredWorkstation', 'invoiceItem.invoice', 'activeLicense', 'activation'])
             ->when($this->customerId, fn (Builder $query) => $query->whereHas('room', fn (Builder $room) => $room->where('customer_id', $this->customerId)))
             ->get()

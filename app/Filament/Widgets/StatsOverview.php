@@ -64,14 +64,14 @@ class StatsOverview extends StatsOverviewWidget
         $overdueCount = PaymentTerm::query()->overdue()->whereHas('invoice')->count();
 
         // --- Produk ---
-        $vpInstalled = Installation::query()
+        $vpInstalled = Installation::query()->activeSite()
             ->where('product', Product::Viewpoint->value)
             ->count();
 
-        $tricefyActive = Installation::query()
+        $tricefyActive = Installation::query()->activeSite()
             ->whereHas('activation', fn (Builder $a) => $a->whereDate('expires_at', '>=', now()->toDateString()))
             ->count();
-        $tricefyPending = Installation::query()
+        $tricefyPending = Installation::query()->activeSite()
             ->where('product', Product::Tricefy->value)
             ->whereDoesntHave('activation')
             ->count();

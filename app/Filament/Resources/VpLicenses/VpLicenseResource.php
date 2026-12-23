@@ -44,7 +44,7 @@ class VpLicenseResource extends Resource
         return $table
             ->defaultSort('issued_at', 'desc')
             ->striped()
-            ->modifyQueryUsing(fn (Builder $query) => $query->with([
+            ->modifyQueryUsing(fn (Builder $query) => $query->activeSite()->with([
                 'installation.room.customer',
                 'installation.invoiceItem.invoice',
             ]))
@@ -129,7 +129,7 @@ class VpLicenseResource extends Resource
     /** Badge kuning = jumlah lisensi SEMENTARA yang masih aktif. */
     public static function getNavigationBadge(): ?string
     {
-        $count = VpLicense::query()
+        $count = VpLicense::query()->activeSite()
             ->where('is_active', true)
             ->where('type', LicenseType::Temporary->value)
             ->count();

@@ -46,4 +46,10 @@ class VpLicense extends Model
     {
         return (int) $this->issued_at?->diffInDays(now());
     }
+
+    /** Hanya lisensi milik instalasi di customer yang masih aktif. */
+    public function scopeActiveSite($query)
+    {
+        return $query->whereHas('installation', fn ($installation) => $installation->activeSite());
+    }
 }

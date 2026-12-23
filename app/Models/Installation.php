@@ -163,6 +163,12 @@ class Installation extends Model
             ?? ($this->is_legacy ? trim('Data lama ' . ($this->contract_years ? "· kontrak {$this->contract_years} th" : '')) : null);
     }
 
+    /** Hanya instalasi di ruangan/customer yang masih aktif (tidak di tempat sampah). */
+    public function scopeActiveSite($query)
+    {
+        return $query->whereIn('room_id', Room::query()->select('id'));
+    }
+
     public function scopeForProduct($query, Product $product)
     {
         return $query->where('product', $product->value);

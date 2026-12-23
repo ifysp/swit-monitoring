@@ -22,7 +22,7 @@ class TemporaryLicensesTable extends TableWidget
         return $table
             ->heading('Lisensi ViewPoint sementara')
             ->description('Menunggu lisensi asli dari principal')
-            ->query(fn () => VpLicense::query()
+            ->query(fn () => VpLicense::query()->activeSite()
                 ->with('installation.room.customer')
                 ->where('is_active', true)
                 ->where('type', LicenseType::Temporary->value)

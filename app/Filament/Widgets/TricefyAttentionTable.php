@@ -26,7 +26,7 @@ class TricefyAttentionTable extends TableWidget
         return $table
             ->heading('Tricefy perlu perhatian')
             ->description('Belum aktivasi atau berakhir ≤ ' . TricefyActivation::WARNING_DAYS . ' hari')
-            ->query(fn () => Installation::query()
+            ->query(fn () => Installation::query()->activeSite()
                 ->with(['room.customer', 'activation'])
                 ->where('product', Product::Tricefy->value)
                 ->where(fn (Builder $w) => $w

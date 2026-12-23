@@ -44,6 +44,7 @@ class TricefyAccountResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->activeSite()
             ->where('product', Product::Tricefy->value);
     }
 
