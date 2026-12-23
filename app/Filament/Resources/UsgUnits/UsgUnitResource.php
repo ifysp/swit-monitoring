@@ -158,7 +158,7 @@ class UsgUnitResource extends Resource
                 ]),
             ])
             ->emptyStateHeading('Belum ada alat USG')
-            ->emptyStateDescription('Klik "Tambah alat USG", pilih model lalu isi SN.');
+            ->emptyStateDescription('USG tercatat saat instalasi: invoice → Isi instalasi → Alat USG → ikon +.');
     }
 
     public static function getPages(): array
