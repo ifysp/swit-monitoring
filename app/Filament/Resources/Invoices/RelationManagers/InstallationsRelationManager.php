@@ -15,6 +15,7 @@ use App\Filament\Support\LicenseActions;
 use App\Models\Installation;
 use App\Models\InvoiceItem;
 use App\Models\Room;
+use App\Models\UsgModel;
 use App\Models\UsgUnit;
 use App\Models\Workstation;
 use Filament\Actions\Action;
@@ -223,7 +224,29 @@ class InstallationsRelationManager extends RelationManager
                         ->required()
                         ->disabled(fn ($get) => blank($get('room_id')))
                         ->placeholder(fn ($get) => $get('room_id') ? 'Pilih SN' : 'Pilih ruangan dulu')
-                        ->helperText('Alat "di gudang" otomatis dipindah ke ruangan ini. Belum ada? Tambah di menu Perangkat → Alat USG.'),
+                        ->helperText('Cocokkan dengan SN di label mesin. Belum terdaftar? Klik ikon + untuk menambah USG (model & SN) — langsung tercatat milik RS di ruangan ini.')
+                        ->createOptionForm([
+                            Select::make('usg_model_id')
+                                ->label('Model USG')
+                                ->options(fn () => UsgModel::query()->where('is_active', true)->orderBy('brand')->orderBy('model')
+                                    ->get()->mapWithKeys(fn (UsgModel $m) => [$m->id => trim("{$m->brand} {$m->model}")])->all())
+                                ->searchable()
+                                ->required(),
+                            TextInput::make('serial_number')
+                                ->label('Serial number (SN)')
+                                ->helperText('Ketik persis seperti di label mesin.')
+                                ->required()
+                                ->maxLength(100)
+                                ->unique(table: 'usg_units', column: 'serial_number')
+                                ->validationMessages(['unique' => 'SN ini sudah terdaftar — pilih dari daftar.']),
+                        ])
+                        ->createOptionModalHeading('Tambah alat USG')
+                        ->createOptionUsing(fn (array $data, $get) => UsgUnit::create([
+                            'usg_model_id' => $data['usg_model_id'],
+                            'serial_number' => strtoupper(trim($data['serial_number'])),
+                            'room_id' => $get('room_id'),
+                            'status' => 'aktif',
+                        ])->getKey()),
 
                     // ---------- PC tempat instal ----------
                     ToggleButtons::make('pc_source')

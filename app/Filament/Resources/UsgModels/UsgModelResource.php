@@ -41,6 +41,9 @@ class UsgModelResource extends Resource
     protected static ?string $modelLabel = 'model USG';
     protected static ?string $pluralModelLabel = 'Model USG';
     protected static ?int $navigationSort = 1;
+
+    // Tidak tampil di sidebar — dibuka dari tombol "Kelola model USG" di halaman Alat USG.
+    protected static bool $shouldRegisterNavigation = false;
     protected static ?string $recordTitleAttribute = 'model';
 
     // ---------------- FORM (muncul sebagai pop-up) ----------------
