@@ -2,13 +2,16 @@
 
 namespace App\Models;
 
-// File: app/Models/Workstation.php  (FILE BARU)
-// Unit PC nyata. Spesifikasi & asal (Paket ViewPoint / Milik RS) diambil dari PcSpec.
+// File: app/Models/Workstation.php  (GANTI SELURUH ISI — versi R-01)
+// Unit PC. Spesifikasi disimpan langsung di setiap PC (tidak ada lagi master "Spesifikasi PC").
 
 use App\Enums\EquipmentStatus;
+use App\Enums\PcOwnership;
 use App\Models\Concerns\HasMovements;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Workstation extends Model
@@ -16,19 +19,23 @@ class Workstation extends Model
     use SoftDeletes, HasMovements;
 
     protected $fillable = [
-        'pc_spec_id', 'hostname', 'serial_number', 'ip_address', 'remote_id', 'room_id', 'status', 'notes',
+        'ownership', 'asset_code', 'hostname', 'serial_number', 'ip_address', 'remote_id',
+        'room_id', 'status', 'notes',
+        'processor', 'motherboard', 'gpu', 'ram', 'monitor', 'os',
+        'vendor', 'purchase_date', 'purchase_invoice', 'purchase_price', 'warranty_until',
+        'handed_over_at', 'handed_over_invoice_id',
     ];
 
     protected function casts(): array
     {
         return [
+            'ownership' => PcOwnership::class,
             'status' => EquipmentStatus::class,
+            'purchase_date' => 'date',
+            'warranty_until' => 'date',
+            'handed_over_at' => 'date',
+            'purchase_price' => 'integer',
         ];
-    }
-
-    public function pcSpec(): BelongsTo
-    {
-        return $this->belongsTo(PcSpec::class)->withTrashed();
     }
 
     public function room(): BelongsTo
@@ -36,17 +43,71 @@ class Workstation extends Model
         return $this->belongsTo(Room::class)->withTrashed();
     }
 
-    /** Label untuk dropdown, contoh: "USER01 · Server + Client". */
+    public function drives(): HasMany
+    {
+        return $this->hasMany(WorkstationDrive::class)->orderBy('sort');
+    }
+
+    public function handedOverInvoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'handed_over_invoice_id')->withTrashed();
+    }
+
+    // ---------- scope ----------
+
+    /** Stok SWIT yang masih di gudang (siap dikirim). */
+    public function scopeInStock(Builder $query): Builder
+    {
+        return $query->where('ownership', PcOwnership::StokSwit->value)->whereNull('room_id');
+    }
+
+    // ---------- tampilan ----------
+
+    /** Nama tampilan, contoh: "PC-0003 · DESKTOP-RAD01" atau "USER01". */
+    public function getDisplayNameAttribute(): string
+    {
+        return collect([$this->asset_code, $this->hostname ?: ($this->serial_number ? "SN {$this->serial_number}" : null)])
+            ->filter()
+            ->implode(' · ') ?: '#' . $this->getKey();
+    }
+
+    /** Ringkasan drive, contoh: "C: 256 GB SSD, D: 1 TB HDD". */
+    public function getStorageSummaryAttribute(): ?string
+    {
+        $drives = $this->relationLoaded('drives') ? $this->drives : $this->drives()->get();
+
+        return $drives->isEmpty() ? null : $drives->map->label->implode(', ');
+    }
+
+    /** Ringkasan spek 1 baris. */
+    public function getSpecSummaryAttribute(): string
+    {
+        return collect([$this->processor, $this->ram, $this->storage_summary, $this->gpu])
+            ->filter()
+            ->implode(' · ') ?: 'Spek belum diisi';
+    }
+
+    /** Label untuk dropdown. */
     public function getLabelAttribute(): string
     {
-        return collect([$this->hostname, $this->pcSpec?->role?->getLabel()])->filter()->implode(' · ');
+        return $this->display_name . ' — ' . $this->spec_summary;
     }
 
     protected static function booted(): void
     {
         static::saving(function (Workstation $w) {
-            $w->hostname = strtoupper(trim($w->hostname));
+            $w->hostname = $w->hostname ? strtoupper(trim($w->hostname)) : null;
             $w->serial_number = $w->serial_number ? strtoupper(trim($w->serial_number)) : null;
+        });
+
+        // Kode aset otomatis untuk PC yang dibeli SWIT: PC-0001, PC-0002, ...
+        static::creating(function (Workstation $w) {
+            $ownership = $w->ownership instanceof PcOwnership ? $w->ownership : PcOwnership::tryFrom((string) $w->ownership);
+
+            if ($ownership?->isFromSwit() && blank($w->asset_code)) {
+                $last = static::withTrashed()->where('asset_code', 'like', 'PC-%')->orderByDesc('asset_code')->value('asset_code');
+                $w->asset_code = sprintf('PC-%04d', ((int) substr((string) $last, 3)) + 1);
+            }
         });
     }
 }

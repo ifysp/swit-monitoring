@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-// File: app/Models/ActivityLog.php  (FILE BARU)
+// File: app/Models/ActivityLog.php  (GANTI SELURUH ISI — versi R-01)
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,7 +33,6 @@ class ActivityLog extends Model
         Customer::class => 'Customer',
         Room::class => 'Ruangan',
         UsgModel::class => 'Model USG',
-        PcSpec::class => 'Spesifikasi PC',
         UsgUnit::class => 'Alat USG',
         Workstation::class => 'PC',
         PurchaseOrder::class => 'Purchase Order',
@@ -75,7 +74,10 @@ class ActivityLog extends Model
         'activated_at' => 'Tanggal aktivasi', 'expires_at' => 'Berakhir',
         'source_site_id' => 'Site asal', 'issued_at' => 'Tanggal dipasang', 'valid_until' => 'Berlaku s.d.', 'is_active' => 'Aktif',
         'term_number' => 'Termin', 'due_date' => 'Jatuh tempo', 'amount' => 'Nominal', 'paid_at' => 'Tanggal bayar', 'proof_file' => 'Bukti bayar',
-        'serial_number' => 'SN', 'hostname' => 'Hostname', 'status' => 'Status', 'brand' => 'Merk', 'model' => 'Model',
+        'serial_number' => 'SN', 'hostname' => 'Hostname', 'asset_code' => 'Kode aset', 'ownership' => 'Kepemilikan',
+        'processor' => 'Processor', 'motherboard' => 'Motherboard', 'gpu' => 'GPU', 'ram' => 'RAM', 'monitor' => 'Monitor', 'os' => 'OS',
+        'vendor' => 'Vendor', 'purchase_date' => 'Tanggal beli', 'purchase_invoice' => 'No. Purchase Request', 'purchase_price' => 'Harga beli', 'warranty_until' => 'Garansi s.d.',
+        'handed_over_at' => 'Tanggal serah', 'handed_over_invoice_id' => 'Invoice penyerahan', 'delivered_workstation_id' => 'PC diserahkan', 'status' => 'Status', 'brand' => 'Merk', 'model' => 'Model',
     ];
 
     public function getTypeLabelAttribute(): string

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-// File: app/Filament/Pages/Reports.php  (FILE BARU — di app/Filament/Pages, sama dengan Dashboard.php)
+// File: app/Filament/Pages/Reports.php  (GANTI SELURUH ISI — versi R-01)
 // Halaman Laporan: filter periode & customer, ringkasan, dan tombol unduh Excel.
 
 use App\Enums\Product;
@@ -10,6 +10,7 @@ use App\Models\Customer;
 use App\Models\Installation;
 use App\Models\Invoice;
 use App\Models\PaymentTerm;
+use App\Models\Workstation;
 use App\Support\ExcelExport;
 use App\Support\Rupiah;
 use BackedEnum;
@@ -174,6 +175,10 @@ class Reports extends Page
                     ->label('Daftar instalasi & aset (semua)')
                     ->icon(Heroicon::OutlinedComputerDesktop)
                     ->action(fn () => $this->exportAssets()),
+                Action::make('exportPcs')
+                    ->label('Daftar PC (semua)')
+                    ->icon(Heroicon::OutlinedCpuChip)
+                    ->action(fn () => $this->exportPcs()),
                 Action::make('exportCustomers')
                     ->label('Daftar customer (semua)')
                     ->icon(Heroicon::OutlinedBuildingOffice2)
@@ -235,7 +240,7 @@ class Reports extends Page
     public function exportAssets()
     {
         $rows = Installation::query()
-            ->with(['room.customer', 'usgUnit.usgModel', 'workstation.pcSpec', 'invoiceItem.invoice', 'activeLicense', 'activation'])
+            ->with(['room.customer', 'usgUnit.usgModel', 'workstation.drives', 'deliveredWorkstation', 'invoiceItem.invoice', 'activeLicense', 'activation'])
             ->when($this->customerId, fn (Builder $q) => $q->whereHas('room', fn (Builder $r) => $r->where('customer_id', $this->customerId)))
             ->get()
             ->sortBy(fn (Installation $i) => ($i->room?->customer?->name ?? '') . ($i->room?->name ?? ''))
@@ -248,8 +253,9 @@ class Reports extends Page
                 $i->installed_at,
                 $i->usgUnit?->serial_number,
                 $i->usgUnit?->usgModel?->full_name,
-                $i->workstation?->hostname,
-                $i->workstation?->pcSpec?->source,
+                $i->workstation?->display_name,
+                $i->workstation?->ownership,
+                $i->deliveredWorkstation && $i->delivered_workstation_id !== $i->workstation_id ? $i->deliveredWorkstation->display_name : null,
                 $i->app_version,
                 $i->site_id,
                 $i->activeLicense?->type,
@@ -260,9 +266,33 @@ class Reports extends Page
 
         return ExcelExport::download('daftar-instalasi', [
             'Customer', 'Ruangan', 'Produk', 'Paket', 'No. invoice', 'Tanggal instalasi',
-            'SN USG', 'Model USG', 'PC', 'Asal PC', 'Versi VP', 'Site ID', 'Lisensi',
+            'SN USG', 'Model USG', 'PC tempat instal', 'Kepemilikan PC', 'PC SWIT diserahkan (lain)', 'Versi VP', 'Site ID', 'Lisensi',
             'Akun Tricefy', 'Aktif sejak', 'Berakhir',
         ], $rows->values(), 'Daftar instalasi & aset');
+    }
+
+    public function exportPcs()
+    {
+        $rows = Workstation::query()
+            ->with(['room.customer', 'drives', 'handedOverInvoice'])
+            ->when($this->customerId, fn (Builder $q) => $q->whereHas('room', fn (Builder $r) => $r->where('customer_id', $this->customerId)))
+            ->orderBy('asset_code')
+            ->get()
+            ->map(fn (Workstation $pc) => [
+                $pc->asset_code, $pc->hostname, $pc->serial_number, $pc->ownership, $pc->status,
+                $pc->room?->customer?->name ?? 'Gudang', $pc->room?->name,
+                $pc->processor, $pc->motherboard, $pc->gpu, $pc->ram, $pc->storage_summary, $pc->monitor, $pc->os,
+                $pc->purchase_invoice, $pc->purchase_date,
+                $pc->handed_over_at, $pc->handedOverInvoice?->invoice_number,
+                $pc->ip_address, $pc->remote_id, $pc->notes,
+            ]);
+
+        return ExcelExport::download('daftar-pc', [
+            'Kode aset', 'Hostname', 'SN', 'Kepemilikan', 'Status', 'Customer / lokasi', 'Ruangan',
+            'Processor', 'Motherboard', 'GPU', 'RAM', 'Storage', 'Monitor', 'OS',
+            'No. Purchase Request', 'Tanggal beli',
+            'Tanggal serah', 'Invoice penyerahan', 'IP', 'Remote ID', 'Catatan',
+        ], $rows, 'Daftar PC');
     }
 
     public function exportCustomers()

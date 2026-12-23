@@ -11,7 +11,7 @@ use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
-use Filament\Actions\ForceDeleteAction;
+use App\Filament\Support\SafeForceDelete;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Forms\Components\Textarea;
@@ -132,7 +132,7 @@ class UsgModelResource extends Resource
                 EditAction::make()->iconButton()->tooltip('Ubah'),
                 DeleteAction::make()->iconButton()->tooltip('Hapus'),
                 RestoreAction::make()->iconButton()->tooltip('Pulihkan'),
-                ForceDeleteAction::make()->iconButton()->tooltip('Hapus permanen'),
+                SafeForceDelete::make('Model ini masih dipakai alat USG — cukup nonaktifkan.')->iconButton()->tooltip('Hapus permanen'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

@@ -7,7 +7,7 @@ namespace App\Filament\Resources\Invoices\Pages;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\ForceDeleteAction;
+use App\Filament\Support\SafeForceDelete;
 use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Resources\Pages\EditRecord;
@@ -23,7 +23,7 @@ class EditInvoice extends EditRecord
             DeleteAction::make()
                 ->modalDescription('Invoice dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
             RestoreAction::make(),
-            ForceDeleteAction::make(),
+            SafeForceDelete::make(),
         ];
     }
 
