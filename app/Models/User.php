@@ -2,17 +2,24 @@
 
 namespace App\Models;
 
-// File: app/Models/User.php  (GANTI SELURUH ISI FILE)
+// File: app/Models/User.php  (GANTI SELURUH ISI — versi T-18: + 2FA opsional)
 
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
+use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
+use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
 {
     use HasFactory, Notifiable;
+
+    // 2FA opsional (Google Authenticator / Microsoft Authenticator) + kode pemulihan — T-18
+    use InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery;
 
     protected $fillable = [
         'name',
