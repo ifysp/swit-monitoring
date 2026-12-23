@@ -22,7 +22,8 @@ class EditCustomer extends EditRecord
             DeleteAction::make()
                 ->modalDescription('Customer & semua ruangannya akan dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
             RestoreAction::make(),
-            SafeForceDelete::make('Hapus dulu PO customer ini (dan ruangan yang punya instalasi).'),
+            SafeForceDelete::make()
+                ->modalDescription('PERMANEN: customer ini beserta SEMUA ruangan, PO, invoice, pembayaran, instalasi, lisensi, aktivasi, alat USG, PC & catatan kunjungannya akan dihapus dan tidak bisa dikembalikan.'),
         ];
     }
 

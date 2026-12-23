@@ -23,7 +23,8 @@ class EditInvoice extends EditRecord
             DeleteAction::make()
                 ->modalDescription('Invoice dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
             RestoreAction::make(),
-            SafeForceDelete::make(),
+            SafeForceDelete::make()
+                ->modalDescription('PERMANEN: invoice ini beserta item, termin pembayaran, instalasi, lisensi & aktivasinya akan dihapus dan tidak bisa dikembalikan.'),
         ];
     }
 

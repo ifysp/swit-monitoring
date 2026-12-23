@@ -6,7 +6,7 @@ namespace App\Models\Concerns;
 // Hapus (soft) induk → semua anak ikut terhapus. Pulihkan induk → anak yang ikut terhapus bersamanya ikut pulih.
 // Anak yang sudah dihapus sendiri SEBELUM induknya tidak ikut dipulihkan (dibedakan dari waktu hapus).
 // Model yang memakai trait ini cukup punya method: protected function cascadeDeletes(): array { return ['rooms', ...]; }
-// Hapus PERMANEN tidak diatur di sini (tetap dijaga SafeForceDelete).
+// Hapus PERMANEN induk → semua anak (termasuk yang sudah di tempat sampah) ikut terhapus permanen.
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -22,6 +22,12 @@ trait CascadesSoftDeletes
 
             foreach ($parent->cascadeDeletes() as $relation) {
                 $parent->{$relation}()->get()->each(fn (Model $child) => $child->delete());
+            }
+        });
+
+        static::forceDeleting(function (Model $parent) {
+            foreach ($parent->cascadeDeletes() as $relation) {
+                $parent->{$relation}()->withTrashed()->get()->each(fn (Model $child) => $child->forceDelete());
             }
         });
 

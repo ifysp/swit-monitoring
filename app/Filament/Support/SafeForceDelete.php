@@ -11,6 +11,7 @@ use Filament\Actions\ForceDeleteAction;
 use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 class SafeForceDelete
 {
@@ -35,7 +36,7 @@ class SafeForceDelete
                 }
 
                 try {
-                    return (bool) $record->forceDelete();
+                    return (bool) DB::transaction(fn () => $record->forceDelete());
                 } catch (QueryException $e) {
                     // 23000 = data masih direferensikan tabel lain (foreign key)
                     if ($e->getCode() !== '23000') {
