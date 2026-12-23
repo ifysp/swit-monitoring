@@ -24,8 +24,8 @@ class TricefyAttentionTable extends TableWidget
         $warn = now()->addDays(TricefyActivation::WARNING_DAYS)->toDateString();
 
         return $table
-            ->heading('Tricefy perlu perhatian')
-            ->description('Belum aktivasi atau berakhir ≤ ' . TricefyActivation::WARNING_DAYS . ' hari')
+            ->heading('Tricefy Perlu Perhatian')
+            ->description('Belum Aktivasi Atau Berakhir ≤ ' . TricefyActivation::WARNING_DAYS . ' Hari')
             ->query(fn () => Installation::query()->activeSite()
                 ->with(['room.customer', 'activation'])
                 ->where('product', Product::Tricefy->value)
@@ -48,8 +48,8 @@ class TricefyAttentionTable extends TableWidget
                     ->placeholder('-')
                     ->description(fn (Installation $record) => match (true) {
                         ! $record->activation => null,
-                        $record->activation->days_left < 0 => 'lewat ' . abs($record->activation->days_left) . ' hari',
-                        default => 'sisa ' . $record->activation->days_left . ' hari',
+                        $record->activation->days_left < 0 => 'Lewat ' . abs($record->activation->days_left) . ' Hari',
+                        default => 'Sisa ' . $record->activation->days_left . ' Hari',
                     }),
                 TextColumn::make('tricefy_status')
                     ->label('Status')
@@ -63,7 +63,7 @@ class TricefyAttentionTable extends TableWidget
                     ->link()
                     ->url(TricefyAccountResource::getUrl()),
             ])
-            ->emptyStateHeading('Semua akun Tricefy aman')
+            ->emptyStateHeading('Semua Akun Tricefy Aman')
             ->emptyStateIcon('heroicon-o-check-circle');
     }
 }

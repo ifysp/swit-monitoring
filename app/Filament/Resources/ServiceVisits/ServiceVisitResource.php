@@ -46,7 +46,7 @@ class ServiceVisitResource extends Resource
     protected static ?string $modelLabel = 'catatan kunjungan';
     protected static ?string $pluralModelLabel = 'Kunjungan & TS';
     protected static ?string $slug = 'kunjungan';
-    protected static ?int $navigationSort = 3;
+    protected static ?int $navigationSort = 2;
 
     public static function getNavigationBadge(): ?string
     {
@@ -62,7 +62,7 @@ class ServiceVisitResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Pending / perlu follow up';
+        return 'Pending / Perlu Follow Up';
     }
 
     // ================= FORM (dipakai juga di tab customer) =================

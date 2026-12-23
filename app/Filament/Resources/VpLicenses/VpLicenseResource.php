@@ -32,7 +32,7 @@ class VpLicenseResource extends Resource
     protected static ?string $navigationLabel = 'Lisensi ViewPoint';
     protected static ?string $modelLabel = 'lisensi';
     protected static ?string $pluralModelLabel = 'Lisensi ViewPoint';
-    protected static ?int $navigationSort = 2;
+    protected static ?int $navigationSort = 1;
 
     public static function canCreate(): bool
     {
@@ -144,6 +144,6 @@ class VpLicenseResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Lisensi sementara yang menunggu lisensi asli';
+        return 'Lisensi Sementara Yang Menunggu Lisensi Asli';
     }
 }
