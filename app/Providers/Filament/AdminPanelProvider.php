@@ -2,7 +2,7 @@
 
 namespace App\Providers\Filament;
 
-// File: app/Providers/Filament/AdminPanelProvider.php  (GANTI SELURUH ISI FILE)
+// File: app/Providers/Filament/AdminPanelProvider.php  (GANTI SELURUH ISI — versi T-18)
 
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -10,6 +10,8 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use App\Filament\Pages\Dashboard;
+use App\Http\Middleware\SecurityHeaders;
+use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -31,6 +33,10 @@ class AdminPanelProvider extends PanelProvider
             ->login()
             ->passwordReset()
             ->profile(isSimple: false)
+            // 2FA OPSIONAL: tiap admin bisa mengaktifkan sendiri di menu Profil (T-18)
+            ->multiFactorAuthentication([
+                AppAuthentication::make()->recoverable(),
+            ])
 
             // ---------- Tampilan ----------
             ->brandName('SWIT Monitoring')
@@ -77,6 +83,7 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+                SecurityHeaders::class, // T-18: header keamanan
             ])
             ->authMiddleware([
                 Authenticate::class,

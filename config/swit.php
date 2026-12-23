@@ -4,7 +4,7 @@
 |--------------------------------------------------------------------------
 | Konfigurasi khusus aplikasi SWIT Monitoring
 |--------------------------------------------------------------------------
-| File: config/swit.php  (GANTI SELURUH ISI — versi T-16)
+| File: config/swit.php  (GANTI SELURUH ISI — versi T-18)
 */
 
 return [
@@ -41,6 +41,19 @@ return [
 
         // Kirim juga lewat email (true/false)
         'mail' => env('REMINDER_MAIL', true),
+    ],
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Backup (T-18)
+    |--------------------------------------------------------------------------
+    */
+    'backup' => [
+        // Simpan backup berapa hari (yang lebih lama dihapus otomatis)
+        'keep_days' => (int) env('BACKUP_KEEP_DAYS', 14),
+        // Jam backup harian (zona waktu aplikasi)
+        'run_at' => env('BACKUP_RUN_AT', '02:00'),
     ],
 
 ];
