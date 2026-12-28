@@ -317,11 +317,11 @@ class InstallationsRelationManager extends RelationManager
                         ->columnSpanFull(),
 
                     Select::make('stock_pc_id')
-                        ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT Yang Diserahkan' : 'PC SWIT')
+                        ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT Yang Diserahkan (Jika Ada)' : 'PC SWIT')
                         ->options(fn ($get) => static::switPcOptions($get('room_id'), $get('stock_pc_id')))
                         ->searchable()
                         ->visible(fn ($get) => $get('pc_source') !== 'ada')
-                        ->required(fn ($get) => $get('pc_source') !== 'ada')
+                        ->required(fn ($get) => $get('pc_source') === 'stok')
                         ->columnSpan(fn ($get) => $get('pc_source') === 'rs' ? 1 : 'full'),
 
                     Select::make('rs_pc_id')
