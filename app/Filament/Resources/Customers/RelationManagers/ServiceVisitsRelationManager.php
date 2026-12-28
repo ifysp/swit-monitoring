@@ -39,7 +39,6 @@ class ServiceVisitsRelationManager extends RelationManager
                 CreateAction::make()->label('Catat kunjungan')->icon('heroicon-o-plus')->modalWidth('3xl'),
             ])
             ->recordActions(ServiceVisitResource::tableActions())
-            ->emptyStateHeading('Belum ada catatan kunjungan')
-            ->emptyStateDescription('Klik "Catat kunjungan" setelah visit / troubleshoot.');
+            ->emptyStateHeading('Belum Ada Catatan Kunjungan');
     }
 }

@@ -81,8 +81,8 @@ class InstallationsRelationManager extends RelationManager
     protected function legacyForm(): array
     {
         return [
-            Section::make('Data lama')
-                ->description('Untuk site yang sudah terpasang sebelum memakai sistem ini. Tidak perlu membuat PO/invoice, tidak masuk penagihan & laporan penjualan.')
+            Section::make('Data Instalasi')
+                ->description('Untuk Site Yang Sudah Terpasang Sebelum Memakai Sistem Ini. Tidak Masuk Penagihan & Laporan Penjualan.')
                 ->columns(2)
                 ->schema([
                     ToggleButtons::make('product')
@@ -93,19 +93,17 @@ class InstallationsRelationManager extends RelationManager
                         ->live()
                         ->columnSpanFull(),
                     DatePicker::make('installed_at')
-                        ->label('Tanggal instalasi')
+                        ->label('Tanggal Instalasi')
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->maxDate(now())
-                        ->required()
-                        ->helperText('Boleh tanggal perkiraan bila tidak tahu pasti.'),
+                        ->required(),
                     TextInput::make('legacy_reference')
-                        ->label('No. PO / invoice lama (opsional)')
-                        ->placeholder('mis. PO-123/RS/2023')
+                        ->label('No. PO / Invoice Lama')
                         ->maxLength(150),
                 ]),
 
-            Section::make('Lokasi & perangkat')
+            Section::make('Lokasi & Perangkat')
                 ->columns(2)
                 ->schema([
                     Select::make('room_id')
@@ -119,14 +117,15 @@ class InstallationsRelationManager extends RelationManager
                             $set('workstation_id', null);
                         })
                         ->createOptionForm([
-                            TextInput::make('name')->label('Nama ruangan')->required()->maxLength(100),
-                            TextInput::make('location')->label('Lokasi / lantai')->maxLength(150),
+                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(100),
+                            TextInput::make('location')->label('Lokasi / Lantai')->maxLength(150),
                         ])
-                        ->createOptionModalHeading('Tambah ruangan')
+                        ->createOptionModalHeading('Tambah Ruangan')
                         ->createOptionUsing(fn (array $data) => $this->getOwnerRecord()->rooms()->create([
                             'name' => $data['name'],
                             'location' => $data['location'] ?? null,
-                        ])->getKey()),
+                        ])->getKey())
+                        ->columnSpanFull(),
 
                     Select::make('usg_unit_id')
                         ->label('Alat USG (SN)')
@@ -134,32 +133,28 @@ class InstallationsRelationManager extends RelationManager
                         ->searchable()
                         ->required()
                         ->disabled(fn ($get) => blank($get('room_id')))
-                        ->placeholder(fn ($get) => $get('room_id') ? 'Pilih SN' : 'Pilih ruangan dulu')
-                        ->helperText('Belum terdaftar? Klik + lalu isi model & SN sesuai label mesin.')
                         ->createOptionForm(InvoiceInstallations::newUsgForm())
-                        ->createOptionModalHeading('Tambah alat USG')
+                        ->createOptionModalHeading('Tambah Alat USG')
                         ->createOptionUsing(fn (array $data, $get) => InvoiceInstallations::createUsg($data, $get('room_id'))),
 
                     Select::make('workstation_id')
-                        ->label('PC tempat instal')
+                        ->label('PC Tempat Instal')
                         ->options(fn ($get) => static::pcOptions($get('room_id'), $get('workstation_id')))
                         ->searchable()
                         ->disabled(fn ($get) => blank($get('room_id')))
-                        ->placeholder(fn ($get) => $get('room_id') ? 'Pilih PC' : 'Pilih ruangan dulu')
-                        ->helperText('Belum terdaftar? Klik + untuk mencatat PC beserta spesifikasinya.')
                         ->createOptionForm([
                             ToggleButtons::make('pc_owner')
-                                ->label('PC ini')
+                                ->label('Kepemilikan PC')
                                 ->options([
-                                    'milik_rs' => 'PC milik RS',
-                                    'diserahkan' => 'PC dari SWIT (dulu diserahkan)',
+                                    'milik_rs' => 'PC Milik RS',
+                                    'diserahkan' => 'PC Dari SWIT (Sudah Diserahkan)',
                                 ])
                                 ->default('milik_rs')
                                 ->inline()
                                 ->required(),
                             ...InvoiceInstallations::newRsPcForm(),
                         ])
-                        ->createOptionModalHeading('Catat PC')
+                        ->createOptionModalHeading('Tambah PC')
                         ->createOptionAction(fn (Action $action) => $action->modalWidth('3xl'))
                         ->createOptionUsing(function (array $data, $get) {
                             $owner = $data['pc_owner'] ?? 'milik_rs';
@@ -167,35 +162,37 @@ class InstallationsRelationManager extends RelationManager
 
                             // PC dari SWIT dapat No. PC otomatis (PC-xxxx)
                             return InvoiceInstallations::createRsPc($data, $get('room_id'), $owner);
-                        })
-                        ->columnSpanFull(),
+                        }),
                 ]),
 
-            Section::make('ViewPoint 6')
+            Section::make('Data ViewPoint 6')
                 ->columns(2)
                 ->visible(fn ($get) => $get('product') === Product::Viewpoint->value || $get('product') === Product::Viewpoint)
                 ->schema([
-                    TextInput::make('app_version')->label('Versi aplikasi')->placeholder('14.5')->datalist(['14.5', '14.4', '14.3', '6.14'])->maxLength(30),
+                    TextInput::make('app_version')->label('Versi Aplikasi')->datalist(['14.5', '14.4', '14.3', '6.14'])->maxLength(30),
                     TextInput::make('site_id')->label('Site ID')->maxLength(50),
                 ]),
 
-            Section::make('Tricefy')
+            Section::make('Data Tricefy')
                 ->columns(2)
                 ->visible(fn ($get) => $get('product') === Product::Tricefy->value || $get('product') === Product::Tricefy)
                 ->schema([
-                    TextInput::make('account_email')->label('Email akun')->email()->maxLength(150),
+                    TextInput::make('account_email')->label('Email Akun')->email()->maxLength(150),
                     TextInput::make('account_id')->label('Account ID')->maxLength(100),
-                    TextInput::make('email_password')->label('Password email')->password()->revealable()->maxLength(150),
+                    TextInput::make('email_password')->label('Password Email')->password()->revealable()->maxLength(150),
                     TextInput::make('tricefy_password')->label('Password Tricefy')->password()->revealable()->maxLength(150),
                     TextInput::make('contract_years')
-                        ->label('Masa kontrak (tahun)')
+                        ->label('Masa Kontrak')
                         ->numeric()
                         ->minValue(1)
                         ->maxValue(10)
-                        ->helperText('Dipakai menghitung tanggal berakhir saat isi aktivasi.'),
+                        ->suffix('Tahun'),
                 ]),
 
-            Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
+            Section::make('Catatan')
+                ->schema([
+                    Textarea::make('notes')->hiddenLabel()->rows(2),
+                ]),
         ];
     }
 
@@ -289,9 +286,9 @@ class InstallationsRelationManager extends RelationManager
             ])
             ->headerActions([
                 Action::make('addLegacy')
-                    ->label('Catat instalasi lama')
+                    ->label('Catat Instalasi Lama')
                     ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
-                    ->modalHeading('Catat instalasi lama')
+                    ->modalHeading('Catat Instalasi Lama')
                     ->modalWidth('4xl')
                     ->modalSubmitActionLabel('Simpan')
                     ->fillForm(fn () => ['installed_at' => now()->toDateString(), 'product' => Product::Viewpoint->value])
@@ -332,7 +329,6 @@ class InstallationsRelationManager extends RelationManager
                         ->modalDescription('Data instalasi lama ini (beserta lisensi & aktivasinya) akan dihapus. Alat USG & PC tetap ada.'),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada instalasi')
-            ->emptyStateDescription('Instalasi dari invoice muncul otomatis. Site lama? Klik "Catat instalasi lama".');
+            ->emptyStateHeading('Belum Ada Instalasi');
     }
 }

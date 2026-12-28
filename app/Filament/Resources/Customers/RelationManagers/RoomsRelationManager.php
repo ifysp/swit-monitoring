@@ -44,8 +44,7 @@ class RoomsRelationManager extends RelationManager
             ->columns(2)
             ->components([
                 TextInput::make('name')
-                    ->label('Nama ruangan')
-                    ->placeholder('contoh: Poli Obgyn')
+                    ->label('Nama Ruangan')
                     ->required()
                     ->maxLength(150)
                     ->datalist(['Poli Obgyn', 'Poli Kebidanan', 'Radiologi', 'Poli Jantung', 'Fetomaternal', 'IGD', 'Poli Anak'])
@@ -56,15 +55,14 @@ class RoomsRelationManager extends RelationManager
                         ignoreRecord: true,
                         modifyRuleUsing: fn (Unique $rule) => $rule->where('customer_id', $this->getOwnerRecord()->getKey()),
                     )
-                    ->validationMessages(['unique' => 'Ruangan dengan nama ini sudah ada di customer ini.']),
+                    ->validationMessages(['unique' => 'Ruangan Dengan Nama Ini Sudah Ada Di Customer Ini.']),
 
                 TextInput::make('location')
-                    ->label('Lokasi')
-                    ->placeholder('Gedung A, Lt. 2')
+                    ->label('Lokasi / Lantai')
                     ->maxLength(150),
 
-                TextInput::make('pic_name')->label('PIC ruangan')->maxLength(150)
-                    ->placeholder('dr. ... / perawat'),
+                TextInput::make('pic_name')->label('Nama PIC Ruangan')->maxLength(150),
+
                 TextInput::make('pic_phone')->label('Telepon PIC')->tel()->maxLength(30),
 
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
@@ -114,12 +112,13 @@ class RoomsRelationManager extends RelationManager
             ])
             ->headerActions([
                 CreateAction::make()
-                    ->label('Tambah ruangan')
+                    ->label('Tambah Ruangan')
                     ->icon('heroicon-o-plus')
+                    ->modalWidth('2xl')
                     ->createAnother(true),
             ])
             ->recordActions([
-                EditAction::make()->iconButton()->tooltip('Ubah'),
+                EditAction::make()->iconButton()->tooltip('Ubah')->modalWidth('2xl'),
                 DeleteAction::make()->iconButton()->tooltip('Hapus'),
                 RestoreAction::make()->iconButton()->tooltip('Pulihkan'),
                 SafeForceDelete::make()
@@ -130,7 +129,6 @@ class RoomsRelationManager extends RelationManager
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada ruangan')
-            ->emptyStateDescription('Tambahkan ruangan tempat mesin USG berada, misalnya "Poli Obgyn".');
+            ->emptyStateHeading('Belum Ada Ruangan');
     }
 }
