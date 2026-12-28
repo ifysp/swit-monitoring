@@ -88,15 +88,14 @@ class InstallationsRelationManager extends RelationManager
         return Workstation::query()
             ->with('drives')
             ->where(fn (Builder $w) => $w
+                // Hanya PC stok gudang. PC yang sudah diserahkan ke customer tidak bisa dipakai lagi
+                // (kecuali PC yang memang sudah tersimpan di instalasi ini, saat edit).
                 ->where(fn (Builder $w2) => $w2->inStock())
-                ->when($roomId, fn (Builder $w2) => $w2->orWhere(fn (Builder $w3) => $w3
-                    ->where('room_id', $roomId)
-                    ->where('ownership', PcOwnership::Diserahkan->value)))
                 ->when($selectedId, fn (Builder $w2) => $w2->orWhere('id', $selectedId)))
             ->orderBy('asset_code')
             ->get()
             ->mapWithKeys(fn (Workstation $pc) => [
-                $pc->id => $pc->label . ($pc->room_id ? '  [sudah di ruangan ini]' : '  [stok gudang]'),
+                $pc->id => $pc->label,
             ])
             ->all();
     }
