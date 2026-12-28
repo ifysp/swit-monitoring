@@ -7,6 +7,7 @@ namespace App\Models;
 // PENTING: password disimpan terenkripsi memakai APP_KEY di .env.
 //          Jika APP_KEY berubah, password lama TIDAK BISA dibaca lagi.
 
+use App\Enums\PcOwnership;
 use App\Enums\Product;
 use App\Models\Concerns\CascadesSoftDeletes;
 use Illuminate\Database\Eloquent\Model;
@@ -195,5 +196,71 @@ class Installation extends Model
             $installation->site_id = $installation->site_id ? strtoupper(trim($installation->site_id)) : null;
             $installation->account_email = $installation->account_email ? strtolower(trim($installation->account_email)) : null;
         });
+
+        // Instalasi dihapus (mis. invoice dihapus) → PC yang terpasang karena instalasi ini dilepas lagi
+        static::deleted(function (Installation $installation) {
+            if (! $installation->isForceDeleting()) {
+                $installation->releaseWorkstations();
+            }
+        });
+
+        // Instalasi dipulihkan → PC dipasang lagi
+        static::restored(function (Installation $installation) {
+            $installation->reattachWorkstations();
+        });
+    }
+
+    /** PC masih dipakai instalasi lain yang aktif? */
+    protected function workstationUsedElsewhere(int $pcId): bool
+    {
+        return static::query()
+            ->whereKeyNot($this->getKey())
+            ->where(fn ($query) => $query->where('workstation_id', $pcId)->orWhere('delivered_workstation_id', $pcId))
+            ->exists();
+    }
+
+    public function releaseWorkstations(): void
+    {
+        $label = 'Instalasi dibatalkan' . ($this->invoiceItem?->invoice?->invoice_number ? ' (invoice ' . $this->invoiceItem->invoice->invoice_number . ')' : '');
+
+        // PC stok SWIT yang diserahkan lewat instalasi ini → kembali ke stok gudang
+        $delivered = Workstation::find($this->delivered_workstation_id);
+        if ($delivered && $delivered->ownership === PcOwnership::Diserahkan && ! $this->workstationUsedElsewhere($delivered->getKey())) {
+            if ($delivered->room_id) {
+                $delivered->moveTo(null, now()->toDateString(), $label);
+            }
+            $delivered->forceFill([
+                'ownership' => PcOwnership::StokSwit->value,
+                'handed_over_at' => null,
+                'handed_over_invoice_id' => null,
+            ])->save();
+        }
+
+        // PC milik RS yang didata saat instalasi ini & tidak dipakai instalasi lain → ikut dihapus (bisa dipulihkan)
+        $rsPc = Workstation::find($this->workstation_id);
+        if ($rsPc && $rsPc->ownership === PcOwnership::MilikRs && ! $this->workstationUsedElsewhere($rsPc->getKey())) {
+            $rsPc->delete();
+        }
+    }
+
+    public function reattachWorkstations(): void
+    {
+        $rsPc = Workstation::onlyTrashed()->find($this->workstation_id);
+        if ($rsPc && $rsPc->ownership === PcOwnership::MilikRs) {
+            $rsPc->restore();
+        }
+
+        $delivered = Workstation::find($this->delivered_workstation_id);
+        if ($delivered && $delivered->ownership === PcOwnership::StokSwit) {
+            if ($this->room_id && (int) $delivered->room_id !== (int) $this->room_id) {
+                $delivered->moveTo($this->room_id, now()->toDateString(), 'Instalasi dipulihkan');
+            }
+            $invoice = $this->invoiceItem?->invoice;
+            $delivered->forceFill([
+                'ownership' => PcOwnership::Diserahkan->value,
+                'handed_over_at' => $this->installed_at,
+                'handed_over_invoice_id' => $invoice?->getKey(),
+            ])->save();
+        }
     }
 }
