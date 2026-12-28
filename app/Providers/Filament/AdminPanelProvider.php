@@ -10,6 +10,10 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
 use Filament\View\PanelsRenderHook;
+use Illuminate\Support\Facades\Blade;
+use Filament\Auth\Pages\Login;
+use Filament\Auth\Pages\PasswordReset\RequestPasswordReset;
+use Filament\Auth\Pages\PasswordReset\ResetPassword;
 use App\Filament\Pages\Dashboard;
 use App\Http\Middleware\SecurityHeaders;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -55,6 +59,19 @@ class AdminPanelProvider extends PanelProvider
             ->spa()                       // perpindahan halaman lebih cepat
             ->databaseNotifications()     // lonceng notifikasi (dipakai untuk pengingat)
 
+            // ---------- Halaman login & lupa kata sandi: panel kiri (logo + kata motivasi) & form gaya garis bawah (UI-02) ----------
+            ->renderHook(
+                PanelsRenderHook::SIMPLE_LAYOUT_START,
+                fn (): string => Blade::render("@include('filament.auth.login-side-panel')"),
+                scopes: [Login::class, RequestPasswordReset::class, ResetPassword::class],
+            )
+            ->renderHook(
+                PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
+                fn (): string => filament()->hasPasswordReset()
+                    ? '<div class="swit-forgot"><a href="' . e(filament()->getRequestPasswordResetUrl()) . '">Lupa Kata Sandi?</a></div>'
+                    : '',
+            )
+
             // ---------- Urutan grup menu ----------
             ->navigationGroups([
                 NavigationGroup::make('Penjualan'),
@@ -63,12 +80,6 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Perangkat'),
                 NavigationGroup::make('Lainnya'),
             ])
-
-            // // Tombol ganti tema terang / gelap di sebelah pencarian (UI-01)
-            // ->renderHook(
-            //     PanelsRenderHook::GLOBAL_SEARCH_AFTER,
-            //     fn (): string => view('filament.theme-toggle')->render(),
-            // )
 
             // ---------- Auto-discover ----------
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
