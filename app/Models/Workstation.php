@@ -93,6 +93,30 @@ class Workstation extends Model
         return $this->display_name . ' — ' . $this->spec_summary;
     }
 
+    /**
+     * Pasangan tukar: PC SWIT yang diserahkan sebagai pengganti PC milik RS (atau sebaliknya).
+     * Dari instalasi dengan pilihan "PC Milik RS, Ditukar PC SWIT".
+     */
+    public function swapPartner(): ?Workstation
+    {
+        $installation = Installation::query()
+            ->whereNotNull('delivered_workstation_id')
+            ->whereColumn('workstation_id', '!=', 'delivered_workstation_id')
+            ->where(fn ($query) => $query->where('workstation_id', $this->getKey())->orWhere('delivered_workstation_id', $this->getKey()))
+            ->latest('id')
+            ->first();
+
+        if (! $installation) {
+            return null;
+        }
+
+        $partnerId = (int) $installation->workstation_id === (int) $this->getKey()
+            ? $installation->delivered_workstation_id
+            : $installation->workstation_id;
+
+        return static::find($partnerId);
+    }
+
     protected static function booted(): void
     {
         static::saving(function (Workstation $w) {

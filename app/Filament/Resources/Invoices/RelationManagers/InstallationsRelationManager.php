@@ -108,15 +108,31 @@ class InstallationsRelationManager extends RelationManager
             return [];
         }
 
-        return Workstation::query()
+        $pcs = Workstation::query()
             ->with('drives')
             ->where(fn (Builder $w) => $w
                 ->where(fn (Builder $w2) => $w2->where('room_id', $roomId ?? 0)->whereNot('ownership', PcOwnership::StokSwit->value))
                 ->when($selectedId, fn (Builder $w2) => $w2->orWhere('id', $selectedId)))
             ->orderBy('asset_code')->orderBy('hostname')
-            ->get()
-            ->mapWithKeys(fn (Workstation $pc) => [$pc->id => $pc->label . '  [' . $pc->ownership->getLabel() . ']'])
-            ->all();
+            ->get();
+
+        // PC SWIT hasil tukar digabung dengan PC RS-nya jadi 1 pilihan: "PC-0001 ⇄ RSUD-0001"
+        $options = [];
+        $hidden = [];
+        foreach ($pcs as $pc) {
+            $partner = $pc->swapPartner();
+            if ($partner && $pc->ownership === PcOwnership::MilikRs) {
+                $hidden[] = $partner->getKey();
+                $options[$pc->id] = ($partner->asset_code ?: $partner->display_name) . ' ⇄ ' . $pc->label . '  [Ditukar]';
+            }
+        }
+        foreach ($pcs as $pc) {
+            if (! isset($options[$pc->id]) && ! in_array($pc->id, $hidden, true)) {
+                $options[$pc->id] = $pc->label . '  [' . $pc->ownership->getLabel() . ']';
+            }
+        }
+
+        return $options;
     }
 
     protected static function rsPcOptions(?int $roomId, ?int $selectedId): array

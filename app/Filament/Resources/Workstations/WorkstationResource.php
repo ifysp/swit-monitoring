@@ -316,7 +316,10 @@ class WorkstationResource extends Resource
                     ->searchable(['asset_code', 'hostname', 'serial_number'])
                     ->description(fn (Workstation $record) => $record->serial_number ? "SN {$record->serial_number}" : null),
 
-                TextColumn::make('ownership')->label('Kepemilikan')->badge(),
+                TextColumn::make('ownership')->label('Kepemilikan')->badge()
+                    ->description(fn (Workstation $record) => ($partner = $record->swapPartner())
+                        ? '⇄ Ditukar ' . ($partner->asset_code ?: $partner->display_name)
+                        : null),
 
                 TextColumn::make('spec')
                     ->label('Spesifikasi')
