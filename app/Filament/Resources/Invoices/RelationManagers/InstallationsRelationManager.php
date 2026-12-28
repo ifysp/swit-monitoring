@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Invoices\RelationManagers;
 // Tabel "Instalasi" di halaman detail invoice: 1 baris = 1 produk (item invoice).
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
+use Illuminate\Validation\Rule;
 use App\Enums\LicenseType;
 use App\Enums\PcOwnership;
 use App\Filament\Resources\Workstations\WorkstationResource;
@@ -127,12 +128,11 @@ class InstallationsRelationManager extends RelationManager
                 ->searchable()
                 ->required(),
             TextInput::make('serial_number')
-                ->label('Serial number (SN)')
-                ->helperText('Ketik persis seperti di label mesin.')
+                ->label('Serial Number (SN)')
                 ->required()
                 ->maxLength(100)
-                ->unique(table: 'usg_units', column: 'serial_number')
-                ->validationMessages(['unique' => 'SN ini sudah terdaftar — pilih dari daftar.']),
+                ->rule(Rule::unique('usg_units', 'serial_number'))
+                ->validationMessages(['unique' => 'SN Ini Sudah Terdaftar, Pilih Dari Daftar.']),
         ];
     }
 
@@ -151,12 +151,12 @@ class InstallationsRelationManager extends RelationManager
     public static function newRsPcForm(): array
     {
         return [
-            TextInput::make('hostname')->label('Hostname / nama PC')->required()->maxLength(100),
-            TextInput::make('serial_number')->label('Serial number')->maxLength(100)
-                ->unique(table: 'workstations', column: 'serial_number'),
+            TextInput::make('hostname')->label('Hostname / Nama PC')->required()->maxLength(100),
+            TextInput::make('serial_number')->label('Serial Number')->maxLength(100)
+                ->rule(Rule::unique('workstations', 'serial_number')),
             ...WorkstationResource::specFields(),
             WorkstationResource::drivesField(withRelationship: false),
-            TextInput::make('ip_address')->label('IP address')->ip()->maxLength(45),
+            TextInput::make('ip_address')->label('IP Address')->ip()->maxLength(45),
             TextInput::make('remote_id')->label('AnyDesk / TeamViewer ID')->maxLength(100),
         ];
     }
@@ -208,20 +208,20 @@ class InstallationsRelationManager extends RelationManager
     protected function installationForm(InvoiceItem $item): array
     {
         $isVp = $item->product === Product::Viewpoint;
+        $cols = ['default' => 1, 'md' => 2];   // 1 kolom di HP, 2 kolom di laptop
 
         return [
-            Section::make('Lokasi & perangkat')
-                ->columns(2)
+            Section::make('Lokasi')
+                ->icon(Heroicon::OutlinedMapPin)
+                ->columns($cols)
+                ->columnSpanFull()
                 ->schema([
                     DatePicker::make('installed_at')
-                        ->label('Tanggal instalasi')
+                        ->label('Tanggal Instalasi')
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->default(now())
-                        ->minDate(fn () => $this->getOwnerRecord()->invoice_date)
-                        ->maxDate(now())
-                        ->required()
-                        ->helperText(fn () => 'Tidak boleh sebelum tanggal invoice (' . $this->getOwnerRecord()->invoice_date?->format('d/m/Y') . ').'),
+                        ->required(),
 
                     Select::make('room_id')
                         ->label('Ruangan')
@@ -239,9 +239,10 @@ class InstallationsRelationManager extends RelationManager
                         })
                         // tambah ruangan baru langsung dari sini
                         ->createOptionForm([
-                            TextInput::make('name')->label('Nama ruangan')->required()->maxLength(150),
-                            TextInput::make('location')->label('Lokasi')->maxLength(150),
+                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(150),
+                            TextInput::make('location')->label('Lokasi / Lantai')->maxLength(150),
                         ])
+                        ->createOptionModalHeading('Tambah Ruangan')
                         ->createOptionUsing(fn (array $data) => Room::create([
                             'customer_id' => $this->customerId(),
                             'name' => $data['name'],
@@ -254,18 +255,22 @@ class InstallationsRelationManager extends RelationManager
                         ->searchable()
                         ->required()
                         ->disabled(fn ($get) => blank($get('room_id')))
-                        ->placeholder(fn ($get) => $get('room_id') ? 'Pilih SN' : 'Pilih ruangan dulu')
-                        ->helperText('Cocokkan dengan SN di label mesin. Belum terdaftar? Klik ikon + untuk menambah USG (model & SN) — langsung tercatat milik RS di ruangan ini.')
                         ->createOptionForm(static::newUsgForm())
-                        ->createOptionModalHeading('Tambah alat USG')
-                        ->createOptionUsing(fn (array $data, $get) => static::createUsg($data, $get('room_id'))),
+                        ->createOptionModalHeading('Tambah Alat USG')
+                        ->createOptionUsing(fn (array $data, $get) => static::createUsg($data, $get('room_id')))
+                        ->columnSpanFull(),
+                ]),
 
-                    // ---------- PC tempat instal ----------
+            Section::make('PC')
+                ->icon(Heroicon::OutlinedComputerDesktop)
+                ->columns($cols)
+                ->columnSpanFull()
+                ->schema([
                     ToggleButtons::make('pc_source')
-                        ->label('PC yang dipakai')
+                        ->label('PC Yang Dipakai')
                         ->options([
-                            'stok' => 'PC dari stok SWIT',
-                            'rs' => 'PC milik RS',
+                            'stok' => 'PC Dari Stok SWIT',
+                            'rs' => 'PC Milik RS',
                         ])
                         ->default('stok')
                         ->inline()
@@ -274,64 +279,57 @@ class InstallationsRelationManager extends RelationManager
                         ->columnSpanFull(),
 
                     Select::make('stock_pc_id')
-                        ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT yang tetap diserahkan' : 'PC SWIT')
+                        ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT Yang Diserahkan' : 'PC SWIT')
                         ->options(fn ($get) => static::switPcOptions($get('room_id'), $get('stock_pc_id')))
                         ->searchable()
                         ->required()
-                        ->placeholder('Pilih dari stok gudang')
-                        ->helperText(fn ($get) => $get('pc_source') === 'rs'
-                            ? 'PC stok tetap dikirim & jadi milik RS (stok berkurang), meski ViewPoint dipasang di PC RS di bawah.'
-                            : 'PC stok otomatis dipindah ke ruangan ini & berstatus "Diserahkan ke RS".')
-                        ->columnSpanFull(),
+                        ->columnSpan(fn ($get) => $get('pc_source') === 'rs' ? 1 : 'full'),
 
                     Select::make('rs_pc_id')
-                        ->label('PC milik RS')
+                        ->label('PC Milik RS')
                         ->options(fn ($get) => static::rsPcOptions($get('room_id'), $get('rs_pc_id')))
                         ->searchable()
                         ->visible(fn ($get) => $get('pc_source') === 'rs')
                         ->required(fn ($get) => $get('pc_source') === 'rs')
                         ->disabled(fn ($get) => blank($get('room_id')))
-                        ->placeholder(fn ($get) => $get('room_id') ? 'Pilih PC RS' : 'Pilih ruangan dulu')
-                        ->helperText('Belum terdaftar? Klik ikon + untuk menambah PC milik RS beserta spesifikasinya.')
                         ->createOptionForm(static::newRsPcForm())
-                        ->createOptionModalHeading('PC milik RS')
-                        ->createOptionUsing(fn (array $data, $get) => static::createRsPc($data, $get('room_id')))
-                        ->columnSpanFull(),
+                        ->createOptionModalHeading('Tambah PC Milik RS')
+                        ->createOptionUsing(fn (array $data, $get) => static::createRsPc($data, $get('room_id'))),
                 ]),
 
-            Section::make('ViewPoint 6')
-                ->columns(2)
+            Section::make('Data ViewPoint 6')
+                ->icon(Heroicon::OutlinedKey)
+                ->columns($cols)
+                ->columnSpanFull()
                 ->visible($isVp)
                 ->schema([
                     TextInput::make('app_version')
-                        ->label('Versi aplikasi')
-                        ->placeholder('14.5')
+                        ->label('Versi Aplikasi')
                         ->datalist(['14.5', '14.4', '14.3', '6.14'])
                         ->required($isVp)
                         ->maxLength(30),
                     TextInput::make('site_id')
                         ->label('Site ID')
-                        ->placeholder('90090 DWS')
                         ->required($isVp)
-                        ->maxLength(100)
-                        ->helperText('File lisensi (.lic) diupload di tahap Lisensi (T-10).'),
+                        ->maxLength(100),
                 ]),
 
             Section::make('Akun Tricefy')
-                ->description('Password disimpan terenkripsi.')
-                ->columns(2)
+                ->icon(Heroicon::OutlinedCloud)
+                ->columns($cols)
+                ->columnSpanFull()
                 ->visible(! $isVp)
                 ->schema([
                     TextInput::make('account_email')
-                        ->label('Email akun')
+                        ->label('Email Akun')
                         ->email()
                         ->required(! $isVp)
                         ->maxLength(150),
                     TextInput::make('account_id')
-                        ->label('ID akun Tricefy')
+                        ->label('ID Akun Tricefy')
                         ->maxLength(100),
                     TextInput::make('email_password')
-                        ->label('Password email')
+                        ->label('Password Email')
                         ->password()
                         ->revealable()
                         ->maxLength(255),
@@ -342,11 +340,15 @@ class InstallationsRelationManager extends RelationManager
                         ->maxLength(255),
                 ]),
 
-            Textarea::make('notes')->label('Catatan instalasi')->rows(2),
+            Section::make('Catatan')
+                ->icon(Heroicon::OutlinedPencilSquare)
+                ->columnSpanFull()
+                ->collapsible()
+                ->schema([
+                    Textarea::make('notes')->hiddenLabel()->rows(2)->autosize(),
+                ]),
         ];
     }
-
-    // ================= TABEL =================
 
     public function table(Table $table): Table
     {
@@ -438,13 +440,14 @@ class InstallationsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('install')
-                    ->label(fn (InvoiceItem $record) => $record->installation ? 'Ubah' : 'Isi instalasi')
+                    ->label(fn (InvoiceItem $record) => $record->installation ? 'Ubah' : 'Isi Instalasi')
                     ->icon(fn (InvoiceItem $record) => $record->installation ? Heroicon::OutlinedPencilSquare : Heroicon::OutlinedWrenchScrewdriver)
                     ->color(fn (InvoiceItem $record) => $record->installation ? 'gray' : 'primary')
                     ->modalHeading(fn (InvoiceItem $record) => 'Instalasi ' . $record->product->getLabel())
                     ->modalDescription(fn (InvoiceItem $record) => $record->summary)
-                    ->modalWidth('3xl')
-                    ->modalSubmitActionLabel('Simpan instalasi')
+                    ->slideOver()
+                    ->modalWidth('2xl')
+                    ->modalSubmitActionLabel('Simpan Instalasi')
                     ->fillForm(function (InvoiceItem $record): array {
                         $installation = $record->installation;
                         if (! $installation) {

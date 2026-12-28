@@ -152,8 +152,9 @@ class InvoiceResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Data Invoice')
-                ->columns(3)
+            Section::make('Purchase Order')
+                ->icon(Heroicon::OutlinedDocumentText)
+                ->columns(['default' => 1, 'md' => 3])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('purchase_order_id')
@@ -174,10 +175,30 @@ class InvoiceResource extends Resource
                                 $set('items', static::itemsFromPurchaseOrder(PurchaseOrder::with('items')->find($state)));
                             }
                         })
-                        ->helperText(fn ($get) => ($po = PurchaseOrder::with('customer')->find($get('purchase_order_id')))
-                            ? "Customer: {$po->customer?->name} · Tgl PO: {$po->po_date?->format('d/m/Y')}"
-                            : 'Hanya PO Yang Masih Punya Produk Belum Ditagih.')
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+
+                    // Info PO terpilih: tampil rapi sebagai data, bukan teks bantuan
+                    TextEntry::make('po_customer')
+                        ->label('Customer')
+                        ->state(fn ($get) => PurchaseOrder::with('customer')->find($get('purchase_order_id'))?->customer?->name)
+                        ->weight('semibold')
+                        ->visible(fn ($get) => filled($get('purchase_order_id'))),
+                    TextEntry::make('po_date_info')
+                        ->label('Tanggal PO')
+                        ->state(fn ($get) => PurchaseOrder::find($get('purchase_order_id'))?->po_date?->format('d/m/Y'))
+                        ->visible(fn ($get) => filled($get('purchase_order_id'))),
+                    TextEntry::make('po_items_info')
+                        ->label('Produk Di PO')
+                        ->state(fn ($get) => PurchaseOrder::with('items')->find($get('purchase_order_id'))?->items
+                            ->map(fn ($poItem) => $poItem->product?->getLabel() . ' × ' . $poItem->quantity)->implode(', '))
+                        ->visible(fn ($get) => filled($get('purchase_order_id'))),
+                ]),
+
+            Section::make('Data Invoice')
+                ->icon(Heroicon::OutlinedReceiptPercent)
+                ->columns(['default' => 1, 'md' => 3])
+                ->columnSpanFull()
+                ->schema([
 
                     TextInput::make('invoice_number')
                         ->label('No. Invoice')
@@ -211,8 +232,10 @@ class InvoiceResource extends Resource
                         ->options(PaymentMethod::class)
                         ->default(PaymentMethod::Cash->value)
                         ->inline()
-                        ->required()
-                        ->helperText('Jadwal Termin Diatur Di Tahap Penagihan.'),
+                        ->required(),
+
+                    Textarea::make('notes')->label('Catatan')->rows(2)->autosize()
+                        ->columnSpan(['default' => 1, 'md' => 2]),
 
                     FileUpload::make('file_path')
                         ->label('File Invoice (PDF / Gambar)')
@@ -223,12 +246,11 @@ class InvoiceResource extends Resource
                         ->downloadable()
                         ->openable()
                         ->columnSpanFull(),
-
-                    Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
                 ]),
 
             Section::make('Produk')
-                ->description('Produk Diambil Dari PO. Lengkapi Detailnya, Hapus Baris Yang Belum Ditagih Di Invoice Ini.')
+                ->icon(Heroicon::OutlinedCube)
+                ->description('Diambil Dari PO')
                 ->columnSpanFull()
                 ->schema([
                         Repeater::make('items')
@@ -525,8 +547,7 @@ class InvoiceResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada invoice')
-            ->emptyStateDescription('Buat invoice dari halaman detail PO, atau klik "Invoice baru".');
+            ->emptyStateHeading('Belum Ada Invoice');
     }
 
         public static function getRelations(): array

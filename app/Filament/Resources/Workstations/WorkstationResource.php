@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Workstations;
 // data pembelian, penyerahan, drive C/D/E, pindah ruangan & riwayat.
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
+use Illuminate\Validation\Rule;
 use App\Enums\EquipmentStatus;
 use App\Enums\PcOwnership;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -256,7 +257,7 @@ class WorkstationResource extends Resource
                                     ->label('Serial number (opsional)')
                                     ->maxLength(100)
                                     ->distinct()
-                                    ->unique(table: 'workstations', column: 'serial_number')
+                                    ->rule(Rule::unique('workstations', 'serial_number'))
                                     ->validationMessages(['unique' => 'SN sudah terdaftar.', 'distinct' => 'SN dobel di daftar ini.']),
                                 TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
                             ]),
@@ -364,7 +365,7 @@ class WorkstationResource extends Resource
                         ->modalWidth('md')
                         ->schema([
                             TextInput::make('serial_number')->label('Serial number')->required()->maxLength(100)
-                                ->unique(table: 'workstations', column: 'serial_number'),
+                                ->rule(Rule::unique('workstations', 'serial_number')),
                             TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
                         ])
                         ->action(function (Workstation $record, array $data): void {

@@ -70,10 +70,4 @@
         @endforeach
     </div>
 
-    {{-- Langkah berikutnya --}}
-    <div style="border-radius:.6rem; padding:.6rem .85rem; font-size:.875rem;
-        background:{{ $current ? 'rgba(245,158,11,.1)' : 'rgba(16,185,129,.1)' }};
-        border:1px solid {{ $current ? 'rgba(245,158,11,.35)' : 'rgba(16,185,129,.35)' }};">
-        <strong>{{ $current ? 'Langkah berikutnya:' : 'Status:' }}</strong> {{ $hint }}
-    </div>
 </div>
