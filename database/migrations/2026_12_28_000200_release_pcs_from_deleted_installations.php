@@ -1,7 +1,7 @@
 <?php
 
 // Sekali jalan: PC yang masih "nyangkut" dari instalasi/invoice yang sudah dihapus dilepas.
-// PC stok SWIT → kembali ke stok gudang; PC milik RS yang hanya dipakai instalasi itu → ikut terhapus (bisa dipulihkan).
+// PC yang hanya dipakai instalasi itu ikut terhapus (bisa dipulihkan dari Data Terhapus).
 
 use App\Models\Installation;
 use Illuminate\Database\Migrations\Migration;

@@ -221,19 +221,10 @@ class Installation extends Model
 
     public function releaseWorkstations(): void
     {
-        $label = 'Instalasi dibatalkan' . ($this->invoiceItem?->invoice?->invoice_number ? ' (invoice ' . $this->invoiceItem->invoice->invoice_number . ')' : '');
-
-        // PC stok SWIT yang diserahkan lewat instalasi ini → kembali ke stok gudang
+                // PC SWIT yang diserahkan lewat instalasi ini & tidak dipakai instalasi lain → ikut terhapus (bisa dipulihkan)
         $delivered = Workstation::find($this->delivered_workstation_id);
         if ($delivered && $delivered->ownership === PcOwnership::Diserahkan && ! $this->workstationUsedElsewhere($delivered->getKey())) {
-            if ($delivered->room_id) {
-                $delivered->moveTo(null, now()->toDateString(), $label);
-            }
-            $delivered->forceFill([
-                'ownership' => PcOwnership::StokSwit->value,
-                'handed_over_at' => null,
-                'handed_over_invoice_id' => null,
-            ])->save();
+            $delivered->delete();
         }
 
         // PC milik RS yang didata saat instalasi ini & tidak dipakai instalasi lain → ikut dihapus (bisa dipulihkan)
@@ -250,17 +241,9 @@ class Installation extends Model
             $rsPc->restore();
         }
 
-        $delivered = Workstation::find($this->delivered_workstation_id);
-        if ($delivered && $delivered->ownership === PcOwnership::StokSwit) {
-            if ($this->room_id && (int) $delivered->room_id !== (int) $this->room_id) {
-                $delivered->moveTo($this->room_id, now()->toDateString(), 'Instalasi dipulihkan');
-            }
-            $invoice = $this->invoiceItem?->invoice;
-            $delivered->forceFill([
-                'ownership' => PcOwnership::Diserahkan->value,
-                'handed_over_at' => $this->installed_at,
-                'handed_over_invoice_id' => $invoice?->getKey(),
-            ])->save();
+        $delivered = Workstation::onlyTrashed()->find($this->delivered_workstation_id);
+        if ($delivered && $delivered->ownership === PcOwnership::Diserahkan) {
+            $delivered->restore();
         }
     }
 }
