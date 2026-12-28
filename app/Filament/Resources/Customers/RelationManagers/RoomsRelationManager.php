@@ -110,7 +110,7 @@ class RoomsRelationManager extends RelationManager
                     ->placeholder('-'),
             ])
             ->filters([
-                TrashedFilter::make()->label('Data terhapus'),
+                TrashedFilter::make(),
             ])
             ->headerActions([
                 CreateAction::make()

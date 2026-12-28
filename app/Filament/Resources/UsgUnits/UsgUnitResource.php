@@ -141,7 +141,7 @@ class UsgUnitResource extends Resource
                     ->nullable()
                     ->trueLabel('Sudah di ruangan')
                     ->falseLabel('Di gudang'),
-                TrashedFilter::make()->label('Data terhapus'),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EquipmentFields::moveAction()->iconButton()->tooltip('Pindah ruangan'),

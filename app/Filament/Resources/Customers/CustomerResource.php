@@ -54,17 +54,16 @@ class CustomerResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Data customer')
+            Section::make('Data Customer')
                 ->columns(2)
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('name')
                         ->label('Nama')
-                        ->placeholder('contoh: RSUD Pasar Rebo')
                         ->required()
                         ->maxLength(200)
                         ->unique(ignoreRecord: true)
-                        ->validationMessages(['unique' => 'Customer dengan nama ini sudah ada.'])
+                        ->validationMessages(['unique' => 'Customer Dengan Nama Ini Sudah Ada.'])
                         ->columnSpanFull(),
 
                     Select::make('type')
@@ -90,14 +89,13 @@ class CustomerResource extends Resource
                         ->columnSpanFull(),
                 ]),
 
-            Section::make('PIC utama')
-                ->description('Kontak di pihak rumah sakit / klinik.')
+            Section::make('PIC')
+                ->description('Kontak Di Pihak Rumah Sakit / Klinik.')
                 ->columns(3)
                 ->columnSpanFull()
                 ->schema([
                     TextInput::make('pic_name')->label('Nama PIC')->maxLength(150),
-                    TextInput::make('pic_phone')->label('Telepon / WA')->tel()->maxLength(30)
-                        ->placeholder('08xxxxxxxxxx'),
+                    TextInput::make('pic_phone')->label('Telepon / WA')->tel()->maxLength(30),
                     TextInput::make('pic_email')->label('Email')->email()->maxLength(150),
                     Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
                 ]),
@@ -108,7 +106,7 @@ class CustomerResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Data customer')
+            Section::make('Data Customer')
                 ->columns(3)
                 ->columnSpanFull()
                 ->schema([
@@ -117,7 +115,7 @@ class CustomerResource extends Resource
                     TextEntry::make('province')->label('Provinsi')->placeholder('-'),
                     TextEntry::make('address')->label('Alamat')->placeholder('-')->columnSpanFull(),
                 ]),
-            Section::make('PIC utama')
+            Section::make('PIC')
                 ->columns(3)
                 ->columnSpanFull()
                 ->schema([
@@ -176,7 +174,7 @@ class CustomerResource extends Resource
                     ->label('Kota')
                     ->searchable()
                     ->options(fn () => Customer::query()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city', 'city')->all()),
-                TrashedFilter::make()->label('Data terhapus'),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 ViewAction::make()->iconButton()->tooltip('Lihat'),
@@ -189,8 +187,8 @@ class CustomerResource extends Resource
                     RestoreBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada customer')
-            ->emptyStateDescription('Klik "Customer baru" untuk menambahkan rumah sakit / klinik.');
+            ->emptyStateHeading('Belum Ada Customer')
+            ->emptyStateDescription('Klik "Tambah Customer Baru" Untuk Menambahkan Data.');
     }
 
     public static function getRelations(): array
