@@ -116,9 +116,9 @@ class Installation extends Model
     public static function tricefyStatusLabel(?string $status): ?string
     {
         return match ($status) {
-            'belum' => 'Belum aktivasi',
+            'belum' => 'Belum Aktivasi',
             'aktif' => 'Aktif',
-            'segera' => 'Segera berakhir',
+            'segera' => 'Segera Berakhir',
             'berakhir' => 'Berakhir',
             default => null,
         };

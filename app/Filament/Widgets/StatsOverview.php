@@ -76,37 +76,40 @@ class StatsOverview extends StatsOverviewWidget
             ->whereDoesntHave('activation')
             ->count();
 
+        $tempLicenses = \App\Models\VpLicense::query()->activeSite()->where('is_active', true)->where('type', \App\Enums\LicenseType::Temporary->value)->count();
+
         return [
             Stat::make('Customer / Site', Customer::count())
-                ->description('Rumah sakit & klinik')
+                ->description('Rumah Sakit & Klinik')
                 ->descriptionIcon(Heroicon::OutlinedBuildingOffice2)
                 ->url(CustomerResource::getUrl()),
 
-            Stat::make('ViewPoint 6 terinstal', $vpInstalled)
-                ->description('Total lisensi terpasang')
-                ->descriptionIcon(Heroicon::OutlinedComputerDesktop)
-                ->color('primary'),
+            Stat::make('ViewPoint 6 Terinstal', $vpInstalled)
+                ->description($tempLicenses ? "{$tempLicenses} Lisensi Sementara" : 'Semua Lisensi Final')
+                ->descriptionIcon($tempLicenses ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
+                ->color($tempLicenses ? 'warning' : 'primary')
+                ->url(\App\Filament\Resources\VpLicenses\VpLicenseResource::getUrl()),
 
-            Stat::make('Tricefy aktif', $tricefyActive)
-                ->description($tricefyPending ? "{$tricefyPending} menunggu aktivasi" : 'Semua sudah aktivasi')
+            Stat::make('Tricefy Aktif', $tricefyActive)
+                ->description($tricefyPending ? "{$tricefyPending} Menunggu Aktivasi" : 'Semua Sudah Aktivasi')
                 ->descriptionIcon($tricefyPending ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
                 ->color($tricefyPending ? 'warning' : 'success')
                 ->url(TricefyAccountResource::getUrl()),
 
-            Stat::make('Penjualan bulan ini', Rupiah::format($salesMonthTotal))
-                ->description("{$salesMonthCount} invoice terbit · " . now()->locale('id')->translatedFormat('F Y'))
+            Stat::make('Penjualan Bulan Ini', Rupiah::format($salesMonthTotal))
+                ->description("{$salesMonthCount} Invoice Terbit · " . now()->locale('id')->translatedFormat('F Y'))
                 ->descriptionIcon(Heroicon::OutlinedArrowTrendingUp)
                 ->chart($this->salesTrend())
                 ->color('primary')
                 ->url(InvoiceResource::getUrl()),
 
-            Stat::make('Pembayaran diterima bulan ini', Rupiah::format($paidMonth))
-                ->description('Termin yang dicatat lunas')
+            Stat::make('Pembayaran Diterima Bulan Ini', Rupiah::format($paidMonth))
+                ->description('Termin Yang Dicatat Lunas')
                 ->descriptionIcon(Heroicon::OutlinedBanknotes)
                 ->color('success'),
 
-            Stat::make('Sisa piutang', Rupiah::format($receivable))
-                ->description($overdueCount ? "{$overdueCount} termin terlambat" : 'Tidak ada termin terlambat')
+            Stat::make('Sisa Piutang', Rupiah::format($receivable))
+                ->description($overdueCount ? "{$overdueCount} Termin Terlambat" : 'Tidak Ada Termin Terlambat')
                 ->descriptionIcon($overdueCount ? Heroicon::OutlinedExclamationCircle : Heroicon::OutlinedCheckCircle)
                 ->color($overdueCount ? 'danger' : 'gray')
                 ->url(PaymentTermResource::getUrl()),

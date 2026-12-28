@@ -59,6 +59,26 @@ class InvoiceResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
     protected static string|UnitEnum|null $navigationGroup = 'Penjualan';
     protected static ?string $navigationLabel = 'Invoice';
+
+    /** Badge: invoice yang masih punya item belum diinstal (UI-01). */
+    public static function getNavigationBadge(): ?string
+    {
+        $count = \App\Models\Invoice::query()
+            ->whereHas('items', fn (\Illuminate\Database\Eloquent\Builder $query) => $query->whereDoesntHave('installation'))
+            ->count();
+
+        return $count ? (string) $count : null;
+    }
+
+    public static function getNavigationBadgeColor(): ?string
+    {
+        return 'warning';
+    }
+
+    public static function getNavigationBadgeTooltip(): ?string
+    {
+        return 'Belum Diinstal';
+    }
     protected static ?string $modelLabel = 'invoice';
     protected static ?string $pluralModelLabel = 'Invoice';
     protected static ?int $navigationSort = 3;

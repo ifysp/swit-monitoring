@@ -148,6 +148,6 @@ class PaymentTermResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Termin terlambat bayar';
+        return 'Termin Terlambat Bayar';
     }
 }

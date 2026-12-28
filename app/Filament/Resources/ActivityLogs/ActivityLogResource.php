@@ -27,7 +27,7 @@ class ActivityLogResource extends Resource
     protected static ?string $slug = 'log-aktivitas';
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
     protected static string|UnitEnum|null $navigationGroup = 'Lainnya';
-    protected static ?string $navigationLabel = 'Log aktivitas';
+    protected static ?string $navigationLabel = 'Log Aktivitas';
     protected static ?string $modelLabel = 'aktivitas';
     protected static ?string $pluralModelLabel = 'Log aktivitas';
     protected static ?int $navigationSort = 2;

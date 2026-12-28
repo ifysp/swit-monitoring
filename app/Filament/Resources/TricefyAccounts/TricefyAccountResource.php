@@ -168,6 +168,6 @@ class TricefyAccountResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Belum aktivasi / segera berakhir / sudah berakhir';
+        return 'Belum Aktivasi / Segera Berakhir / Sudah Berakhir';
     }
 }

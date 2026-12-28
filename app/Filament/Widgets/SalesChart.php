@@ -12,11 +12,11 @@ use Filament\Support\RawJs;
 
 class SalesChart extends ChartWidget
 {
-    protected static ?int $sort = 2;
+    protected static ?int $sort = 3;
 
     protected int|string|array $columnSpan = 'full';
 
-    protected ?string $heading = 'Penjualan vs pembayaran diterima (12 bulan)';
+    protected ?string $heading = 'Penjualan Vs Pembayaran Diterima (12 Bulan)';
 
     protected ?string $maxHeight = '280px';
 
@@ -52,7 +52,7 @@ class SalesChart extends ChartWidget
                     'borderRadius' => 6,
                 ],
                 [
-                    'label' => 'Pembayaran diterima',
+                    'label' => 'Pembayaran Diterima',
                     'data' => $paid->all(),
                     'backgroundColor' => 'rgba(99, 102, 241, 0.55)',
                     'borderRadius' => 6,
