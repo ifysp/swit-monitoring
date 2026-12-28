@@ -64,11 +64,11 @@ class AdminPanelProvider extends PanelProvider
                 NavigationGroup::make('Lainnya'),
             ])
 
-            // Tombol ganti tema terang / gelap di sebelah pencarian (UI-01)
-            ->renderHook(
-                PanelsRenderHook::GLOBAL_SEARCH_AFTER,
-                fn (): string => view('filament.theme-toggle')->render(),
-            )
+            // // Tombol ganti tema terang / gelap di sebelah pencarian (UI-01)
+            // ->renderHook(
+            //     PanelsRenderHook::GLOBAL_SEARCH_AFTER,
+            //     fn (): string => view('filament.theme-toggle')->render(),
+            // )
 
             // ---------- Auto-discover ----------
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
