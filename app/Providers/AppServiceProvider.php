@@ -33,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Kalender langsung tertutup setelah tanggal dipilih (semua form)
+        \Filament\Forms\Components\DatePicker::configureUsing(
+            fn (\Filament\Forms\Components\DatePicker $component) => $component->closeOnDateSelection()
+        );
+
         // Log aktivitas (T-17): semua perubahan pada data berikut dicatat
         foreach ([
             Customer::class, Room::class, UsgModel::class, UsgUnit::class, Workstation::class,

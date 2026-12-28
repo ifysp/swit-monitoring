@@ -13,7 +13,7 @@ class CreateInvoice extends CreateRecord
 {
     protected static string $resource = InvoiceResource::class;
 
-    protected static ?string $title = 'Invoice baru';
+    protected static ?string $title = 'Tambah Invoice';
 
     /**
      * Jika dibuka dari halaman PO (?purchase_order=ID),
@@ -32,8 +32,10 @@ class CreateInvoice extends CreateRecord
             'purchase_order_id' => $po->id,
             'invoice_date' => now()->toDateString(),
             'payment_method' => PaymentMethod::Cash->value,
-            'items' => InvoiceResource::itemsFromPurchaseOrder($po),
         ]);
+
+        // Repeater "items" memakai relasi: isi produk dari PO setelah form terisi (kalau tidak, akan kosong)
+        $this->data['items'] = InvoiceResource::itemsFromPurchaseOrder($po);
     }
 
     protected function getRedirectUrl(): string
@@ -43,6 +45,6 @@ class CreateInvoice extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'Invoice tersimpan.';
+        return 'Invoice Tersimpan.';
     }
 }

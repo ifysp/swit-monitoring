@@ -109,8 +109,8 @@ class PurchaseOrderResource extends Resource
                     Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
                 ]),
 
-            Section::make('Produk yang dipesan')
-                ->description('Detail paket, harga & nomor order GE diisi di Invoice (T-08).')
+            Section::make('Produk Yang Dipesan')
+                ->description('Detail Paket & No. Order GE Diisi Saat Membuat Invoice.')
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('items')
@@ -120,7 +120,7 @@ class PurchaseOrderResource extends Resource
                         ->columns(6)
                         ->defaultItems(1)
                         ->minItems(1)
-                        ->addActionLabel('Tambah produk')
+                        ->addActionLabel('Tambah Produk')
                         ->reorderable()
                         ->schema([
                             Select::make('product')
@@ -128,17 +128,21 @@ class PurchaseOrderResource extends Resource
                                 ->options(Product::class)
                                 ->native(false)
                                 ->required()
+                                // R-04: produk yang sudah ditagih di invoice tidak bisa diganti
+                                ->disabled(fn (?\App\Models\PurchaseOrderItem $record) => ($record?->billedCount() ?? 0) > 0)
+                                ->dehydrated()
                                 ->columnSpan(2),
                             TextInput::make('quantity')
                                 ->label('Jumlah')
                                 ->numeric()
-                                ->minValue(1)
+                                // R-04: tidak boleh kurang dari yang sudah ditagih
+                                ->minValue(fn (?\App\Models\PurchaseOrderItem $record) => max(1, $record?->billedCount() ?? 0))
+                                ->helperText(fn (?\App\Models\PurchaseOrderItem $record) => ($record?->billedCount() ?? 0) > 0 ? $record->billing_label : null)
                                 ->default(1)
                                 ->required()
                                 ->columnSpan(1),
                             TextInput::make('description')
                                 ->label('Keterangan')
-                                ->placeholder('contoh: untuk Poli Obgyn / Unlimited 3 tahun')
                                 ->maxLength(255)
                                 ->columnSpan(3),
                         ]),
@@ -172,15 +176,19 @@ class PurchaseOrderResource extends Resource
                     TextEntry::make('notes')->label('Catatan')->placeholder('-')->columnSpanFull(),
                 ]),
 
-            Section::make('Produk yang dipesan')
+            Section::make('Produk Yang Dipesan')
                 ->columnSpanFull()
                 ->schema([
                     RepeatableEntry::make('items')
                         ->hiddenLabel()
-                        ->columns(3)
+                        ->columns(4)
                         ->schema([
                             TextEntry::make('product')->label('Produk')->badge(),
                             TextEntry::make('quantity')->label('Jumlah'),
+                            TextEntry::make('billing_label')
+                                ->label('Penagihan')
+                                ->badge()
+                                ->color(fn (\App\Models\PurchaseOrderItem $record) => $record->remaining() === 0 ? 'success' : 'warning'),
                             TextEntry::make('description')->label('Keterangan')->placeholder('-'),
                         ]),
                 ]),

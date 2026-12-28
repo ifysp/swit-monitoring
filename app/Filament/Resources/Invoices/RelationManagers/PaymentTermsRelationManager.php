@@ -120,7 +120,6 @@ class PaymentTermsRelationManager extends RelationManager
                     PaymentActions::cancelPayment(),
                 ]),
             ])
-            ->emptyStateHeading('Jadwal termin belum dibuat')
-            ->emptyStateDescription('Klik "Atur jadwal termin". Cash = 1 termin, Cicilan = 2 termin atau lebih.');
+            ->emptyStateHeading('Jadwal Termin Belum Dibuat');
     }
 }

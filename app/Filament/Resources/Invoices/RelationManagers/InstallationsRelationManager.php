@@ -6,6 +6,7 @@ namespace App\Filament\Resources\Invoices\RelationManagers;
 // Tabel "Instalasi" di halaman detail invoice: 1 baris = 1 produk (item invoice).
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
+use Illuminate\Validation\Rule;
 use App\Enums\LicenseType;
 use App\Enums\PcOwnership;
 use App\Filament\Resources\Workstations\WorkstationResource;
@@ -87,20 +88,53 @@ class InstallationsRelationManager extends RelationManager
         return Workstation::query()
             ->with('drives')
             ->where(fn (Builder $w) => $w
+                // Hanya PC stok gudang. PC yang sudah diserahkan ke customer tidak bisa dipakai lagi
+                // (kecuali PC yang memang sudah tersimpan di instalasi ini, saat edit).
                 ->where(fn (Builder $w2) => $w2->inStock())
-                ->when($roomId, fn (Builder $w2) => $w2->orWhere(fn (Builder $w3) => $w3
-                    ->where('room_id', $roomId)
-                    ->where('ownership', PcOwnership::Diserahkan->value)))
                 ->when($selectedId, fn (Builder $w2) => $w2->orWhere('id', $selectedId)))
             ->orderBy('asset_code')
             ->get()
             ->mapWithKeys(fn (Workstation $pc) => [
-                $pc->id => $pc->label . ($pc->room_id ? '  [sudah di ruangan ini]' : '  [stok gudang]'),
+                $pc->id => $pc->label,
             ])
             ->all();
     }
 
     /** Pilihan PC milik RS di ruangan ini + yang sedang dipilih. */
+    /** Semua PC yang sudah ada di ruangan (diserahkan / milik RS) — 1 PC bisa dipakai Tricefy & ViewPoint sekaligus. */
+    public static function roomPcOptions(?int $roomId, ?int $selectedId = null): array
+    {
+        if (! $roomId && ! $selectedId) {
+            return [];
+        }
+
+        $pcs = Workstation::query()
+            ->with('drives')
+            ->where(fn (Builder $w) => $w
+                ->where(fn (Builder $w2) => $w2->where('room_id', $roomId ?? 0)->whereNot('ownership', PcOwnership::StokSwit->value))
+                ->when($selectedId, fn (Builder $w2) => $w2->orWhere('id', $selectedId)))
+            ->orderBy('asset_code')->orderBy('hostname')
+            ->get();
+
+        // PC SWIT hasil tukar digabung dengan PC RS-nya jadi 1 pilihan: "PC-0001 ⇄ RSUD-0001"
+        $options = [];
+        $hidden = [];
+        foreach ($pcs as $pc) {
+            $partner = $pc->swapPartner();
+            if ($partner && $pc->ownership === PcOwnership::MilikRs) {
+                $hidden[] = $partner->getKey();
+                $options[$pc->id] = ($partner->asset_code ?: $partner->display_name) . ' ⇄ ' . $pc->label . '  [Ditukar]';
+            }
+        }
+        foreach ($pcs as $pc) {
+            if (! isset($options[$pc->id]) && ! in_array($pc->id, $hidden, true)) {
+                $options[$pc->id] = $pc->label . '  [' . $pc->ownership->getLabel() . ']';
+            }
+        }
+
+        return $options;
+    }
+
     protected static function rsPcOptions(?int $roomId, ?int $selectedId): array
     {
         return Workstation::query()
@@ -127,12 +161,11 @@ class InstallationsRelationManager extends RelationManager
                 ->searchable()
                 ->required(),
             TextInput::make('serial_number')
-                ->label('Serial number (SN)')
-                ->helperText('Ketik persis seperti di label mesin.')
+                ->label('Serial Number (SN)')
                 ->required()
                 ->maxLength(100)
-                ->unique(table: 'usg_units', column: 'serial_number')
-                ->validationMessages(['unique' => 'SN ini sudah terdaftar — pilih dari daftar.']),
+                ->rule(Rule::unique('usg_units', 'serial_number'))
+                ->validationMessages(['unique' => 'SN Ini Sudah Terdaftar, Pilih Dari Daftar.']),
         ];
     }
 
@@ -151,18 +184,27 @@ class InstallationsRelationManager extends RelationManager
     public static function newRsPcForm(): array
     {
         return [
-            TextInput::make('hostname')->label('Hostname / nama PC')->required()->maxLength(100),
-            TextInput::make('serial_number')->label('Serial number')->maxLength(100)
-                ->unique(table: 'workstations', column: 'serial_number'),
+            TextInput::make('hostname')->label('Hostname / Nama PC')->required()->maxLength(100),
+            TextInput::make('serial_number')->label('Serial Number')->maxLength(100)
+                ->rule(Rule::unique('workstations', 'serial_number')),
             ...WorkstationResource::specFields(),
             WorkstationResource::drivesField(withRelationship: false),
-            TextInput::make('ip_address')->label('IP address')->ip()->maxLength(45),
+            TextInput::make('ip_address')->label('IP Address')->ip()->maxLength(45),
             TextInput::make('remote_id')->label('AnyDesk / TeamViewer ID')->maxLength(100),
         ];
     }
 
     public static function createRsPc(array $data, $roomId, string $ownership = 'milik_rs'): int
     {
+        // Hostname sama di ruangan yang sama = PC yang sama → pakai yang sudah ada, jangan dobel
+        $hostname = strtoupper(trim((string) ($data['hostname'] ?? '')));
+        if ($roomId && $hostname !== '') {
+            $existing = Workstation::query()->where('room_id', $roomId)->where('hostname', $hostname)->value('id');
+            if ($existing) {
+                return $existing;
+            }
+        }
+
         $pc = Workstation::create([
             ...collect($data)->except('drives')->all(),
             'ownership' => $ownership,
@@ -208,20 +250,20 @@ class InstallationsRelationManager extends RelationManager
     protected function installationForm(InvoiceItem $item): array
     {
         $isVp = $item->product === Product::Viewpoint;
+        $cols = ['default' => 1, 'md' => 2];   // 1 kolom di HP, 2 kolom di laptop
 
         return [
-            Section::make('Lokasi & perangkat')
-                ->columns(2)
+            Section::make('Lokasi')
+                ->icon(Heroicon::OutlinedMapPin)
+                ->columns($cols)
+                ->columnSpanFull()
                 ->schema([
                     DatePicker::make('installed_at')
-                        ->label('Tanggal instalasi')
+                        ->label('Tanggal Instalasi')
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->default(now())
-                        ->minDate(fn () => $this->getOwnerRecord()->invoice_date)
-                        ->maxDate(now())
-                        ->required()
-                        ->helperText(fn () => 'Tidak boleh sebelum tanggal invoice (' . $this->getOwnerRecord()->invoice_date?->format('d/m/Y') . ').'),
+                        ->required(),
 
                     Select::make('room_id')
                         ->label('Ruangan')
@@ -233,15 +275,18 @@ class InstallationsRelationManager extends RelationManager
                         ->searchable()
                         ->required()
                         ->live()
-                        ->afterStateUpdated(function ($set) {
+                        ->afterStateUpdated(function ($state, $set) {
                             $set('usg_unit_id', null);
                             $set('rs_pc_id', null);
+                            $set('room_pc_id', null);
+                            $set('pc_source', filled(static::roomPcOptions((int) $state)) ? 'ada' : 'stok');
                         })
                         // tambah ruangan baru langsung dari sini
                         ->createOptionForm([
-                            TextInput::make('name')->label('Nama ruangan')->required()->maxLength(150),
-                            TextInput::make('location')->label('Lokasi')->maxLength(150),
+                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(150),
+                            TextInput::make('location')->label('Lokasi / Lantai')->maxLength(150),
                         ])
+                        ->createOptionModalHeading('Tambah Ruangan')
                         ->createOptionUsing(fn (array $data) => Room::create([
                             'customer_id' => $this->customerId(),
                             'name' => $data['name'],
@@ -254,84 +299,93 @@ class InstallationsRelationManager extends RelationManager
                         ->searchable()
                         ->required()
                         ->disabled(fn ($get) => blank($get('room_id')))
-                        ->placeholder(fn ($get) => $get('room_id') ? 'Pilih SN' : 'Pilih ruangan dulu')
-                        ->helperText('Cocokkan dengan SN di label mesin. Belum terdaftar? Klik ikon + untuk menambah USG (model & SN) — langsung tercatat milik RS di ruangan ini.')
                         ->createOptionForm(static::newUsgForm())
-                        ->createOptionModalHeading('Tambah alat USG')
-                        ->createOptionUsing(fn (array $data, $get) => static::createUsg($data, $get('room_id'))),
+                        ->createOptionModalHeading('Tambah Alat USG')
+                        ->createOptionUsing(fn (array $data, $get) => static::createUsg($data, $get('room_id')))
+                        ->columnSpanFull(),
+                ]),
 
-                    // ---------- PC tempat instal ----------
+            Section::make('PC')
+                ->icon(Heroicon::OutlinedComputerDesktop)
+                ->columns($cols)
+                ->columnSpanFull()
+                ->schema([
                     ToggleButtons::make('pc_source')
-                        ->label('PC yang dipakai')
+                        ->label('PC Yang Dipakai')
                         ->options([
-                            'stok' => 'PC dari stok SWIT',
-                            'rs' => 'PC milik RS',
+                            'ada' => 'PC Yang Sudah Ada Di Ruangan',
+                            'stok' => 'PC Baru Dari Stok SWIT',
+                            'tukar' => 'PC Milik RS, Ditukar PC SWIT',
+                            'rs' => 'PC Milik RS (Tanpa Tukar)',
                         ])
                         ->default('stok')
-                        ->inline()
+                        ->columns(['default' => 1, 'md' => 2])
                         ->live()
                         ->required()
                         ->columnSpanFull(),
 
+                    Select::make('room_pc_id')
+                        ->label('PC Di Ruangan Ini')
+                        ->options(fn ($get) => static::roomPcOptions($get('room_id'), $get('room_pc_id')))
+                        ->searchable()
+                        ->visible(fn ($get) => $get('pc_source') === 'ada')
+                        ->required(fn ($get) => $get('pc_source') === 'ada')
+                        ->columnSpanFull(),
+
                     Select::make('stock_pc_id')
-                        ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT yang tetap diserahkan' : 'PC SWIT')
+                        ->label(fn ($get) => $get('pc_source') === 'tukar' ? 'PC SWIT Yang Diserahkan' : 'PC SWIT')
                         ->options(fn ($get) => static::switPcOptions($get('room_id'), $get('stock_pc_id')))
                         ->searchable()
-                        ->required()
-                        ->placeholder('Pilih dari stok gudang')
-                        ->helperText(fn ($get) => $get('pc_source') === 'rs'
-                            ? 'PC stok tetap dikirim & jadi milik RS (stok berkurang), meski ViewPoint dipasang di PC RS di bawah.'
-                            : 'PC stok otomatis dipindah ke ruangan ini & berstatus "Diserahkan ke RS".')
-                        ->columnSpanFull(),
+                        ->visible(fn ($get) => in_array($get('pc_source'), ['stok', 'tukar']))
+                        ->required(fn ($get) => in_array($get('pc_source'), ['stok', 'tukar']))
+                        ->columnSpan(fn ($get) => $get('pc_source') === 'tukar' ? 1 : 'full'),
 
                     Select::make('rs_pc_id')
-                        ->label('PC milik RS')
+                        ->label('PC Milik RS')
                         ->options(fn ($get) => static::rsPcOptions($get('room_id'), $get('rs_pc_id')))
                         ->searchable()
-                        ->visible(fn ($get) => $get('pc_source') === 'rs')
-                        ->required(fn ($get) => $get('pc_source') === 'rs')
+                        ->visible(fn ($get) => in_array($get('pc_source'), ['rs', 'tukar']))
+                        ->required(fn ($get) => in_array($get('pc_source'), ['rs', 'tukar']))
+                        ->columnSpan(fn ($get) => $get('pc_source') === 'tukar' ? 1 : 'full')
                         ->disabled(fn ($get) => blank($get('room_id')))
-                        ->placeholder(fn ($get) => $get('room_id') ? 'Pilih PC RS' : 'Pilih ruangan dulu')
-                        ->helperText('Belum terdaftar? Klik ikon + untuk menambah PC milik RS beserta spesifikasinya.')
                         ->createOptionForm(static::newRsPcForm())
-                        ->createOptionModalHeading('PC milik RS')
-                        ->createOptionUsing(fn (array $data, $get) => static::createRsPc($data, $get('room_id')))
-                        ->columnSpanFull(),
+                        ->createOptionModalHeading('Tambah PC Milik RS')
+                        ->createOptionUsing(fn (array $data, $get) => static::createRsPc($data, $get('room_id'))),
                 ]),
 
-            Section::make('ViewPoint 6')
-                ->columns(2)
+            Section::make('Data ViewPoint 6')
+                ->icon(Heroicon::OutlinedKey)
+                ->columns($cols)
+                ->columnSpanFull()
                 ->visible($isVp)
                 ->schema([
                     TextInput::make('app_version')
-                        ->label('Versi aplikasi')
-                        ->placeholder('14.5')
+                        ->label('Versi Aplikasi')
                         ->datalist(['14.5', '14.4', '14.3', '6.14'])
                         ->required($isVp)
                         ->maxLength(30),
                     TextInput::make('site_id')
                         ->label('Site ID')
-                        ->placeholder('90090 DWS')
                         ->required($isVp)
-                        ->maxLength(100)
-                        ->helperText('File lisensi (.lic) diupload di tahap Lisensi (T-10).'),
+                        ->maxLength(100),
                 ]),
 
             Section::make('Akun Tricefy')
-                ->description('Password disimpan terenkripsi.')
-                ->columns(2)
+                ->icon(Heroicon::OutlinedCloud)
+                ->columns($cols)
+                ->columnSpanFull()
                 ->visible(! $isVp)
                 ->schema([
                     TextInput::make('account_email')
-                        ->label('Email akun')
+                        ->label('Email Akun')
                         ->email()
                         ->required(! $isVp)
                         ->maxLength(150),
                     TextInput::make('account_id')
-                        ->label('ID akun Tricefy')
+                        ->label('ID Akun Tricefy')
                         ->maxLength(100),
                     TextInput::make('email_password')
-                        ->label('Password email')
+                        ->label('Password Email')
                         ->password()
                         ->revealable()
                         ->maxLength(255),
@@ -342,11 +396,15 @@ class InstallationsRelationManager extends RelationManager
                         ->maxLength(255),
                 ]),
 
-            Textarea::make('notes')->label('Catatan instalasi')->rows(2),
+            Section::make('Catatan')
+                ->icon(Heroicon::OutlinedPencilSquare)
+                ->columnSpanFull()
+                ->collapsible()
+                ->schema([
+                    Textarea::make('notes')->hiddenLabel()->rows(2)->autosize(),
+                ]),
         ];
     }
-
-    // ================= TABEL =================
 
     public function table(Table $table): Table
     {
@@ -438,19 +496,21 @@ class InstallationsRelationManager extends RelationManager
             ])
             ->recordActions([
                 Action::make('install')
-                    ->label(fn (InvoiceItem $record) => $record->installation ? 'Ubah' : 'Isi instalasi')
+                    ->label(fn (InvoiceItem $record) => $record->installation ? 'Ubah' : 'Isi Instalasi')
                     ->icon(fn (InvoiceItem $record) => $record->installation ? Heroicon::OutlinedPencilSquare : Heroicon::OutlinedWrenchScrewdriver)
                     ->color(fn (InvoiceItem $record) => $record->installation ? 'gray' : 'primary')
                     ->modalHeading(fn (InvoiceItem $record) => 'Instalasi ' . $record->product->getLabel())
                     ->modalDescription(fn (InvoiceItem $record) => $record->summary)
-                    ->modalWidth('3xl')
-                    ->modalSubmitActionLabel('Simpan instalasi')
+                    ->slideOver()
+                    ->modalWidth('2xl')
+                    ->modalSubmitActionLabel('Simpan Instalasi')
                     ->fillForm(function (InvoiceItem $record): array {
                         $installation = $record->installation;
                         if (! $installation) {
                             return ['installed_at' => now()->toDateString(), 'pc_source' => 'stok'];
                         }
                         $isRs = $installation->workstation?->ownership === PcOwnership::MilikRs;
+                        $source = $installation->delivered_workstation_id ? ($isRs ? 'tukar' : 'stok') : ($isRs ? 'rs' : 'ada');
 
                         return [
                             ...$installation->only([
@@ -459,21 +519,27 @@ class InstallationsRelationManager extends RelationManager
                                 'account_email', 'email_password', 'tricefy_password', 'account_id',
                                 'notes',
                             ]),
-                            'pc_source' => $isRs ? 'rs' : 'stok',
-                            'stock_pc_id' => $installation->delivered_workstation_id ?? ($isRs ? null : $installation->workstation_id),
-                            'rs_pc_id' => $isRs ? $installation->workstation_id : null,
+                            'pc_source' => $source,
+                            'room_pc_id' => $source === 'ada' ? $installation->workstation_id : null,
+                            'stock_pc_id' => $source === 'stok' ? $installation->workstation_id : $installation->delivered_workstation_id,
+                            'rs_pc_id' => in_array($source, ['rs', 'tukar']) ? $installation->workstation_id : null,
                         ];
                     })
                     ->schema(fn (InvoiceItem $record) => $this->installationForm($record))
                     ->action(function (InvoiceItem $record, array $data): void {
                         $invoice = $this->getOwnerRecord();
-                        $fromStock = ($data['pc_source'] ?? 'stok') === 'stok';
+                        $source = $data['pc_source'] ?? 'stok';
+                        $fromStock = $source === 'stok';
 
                         // PC tempat aplikasi diinstal
-                        $data['workstation_id'] = $fromStock ? ($data['stock_pc_id'] ?? null) : ($data['rs_pc_id'] ?? null);
-                        // PC SWIT yang diserahkan ke RS — selalu ada (stok berkurang), juga saat aplikasi dipasang di PC RS
-                        $data['delivered_workstation_id'] = $data['stock_pc_id'] ?? null;
-                        unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id']);
+                        $data['workstation_id'] = match ($source) {
+                            'ada' => $data['room_pc_id'] ?? null,
+                            'rs', 'tukar' => $data['rs_pc_id'] ?? null,
+                            default => $data['stock_pc_id'] ?? null,
+                        };
+                        // PC SWIT yang diserahkan ke RS (stok berkurang). PC yang sudah ada di ruangan tidak diserahkan lagi.
+                        $data['delivered_workstation_id'] = in_array($source, ['stok', 'tukar']) ? ($data['stock_pc_id'] ?? null) : null;
+                        unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id'], $data['room_pc_id']);
 
                         DB::transaction(function () use ($record, $data, $invoice, $fromStock) {
                             $roomId = (int) $data['room_id'];

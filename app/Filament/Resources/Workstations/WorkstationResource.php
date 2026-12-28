@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Workstations;
 // data pembelian, penyerahan, drive C/D/E, pindah ruangan & riwayat.
 // ATURAN: closure Filament memakai nama parameter bawaan ($query, $record, $state, $get, $set, $data).
 
+use Illuminate\Validation\Rule;
 use App\Enums\EquipmentStatus;
 use App\Enums\PcOwnership;
 use App\Filament\Resources\Invoices\InvoiceResource;
@@ -256,7 +257,7 @@ class WorkstationResource extends Resource
                                     ->label('Serial number (opsional)')
                                     ->maxLength(100)
                                     ->distinct()
-                                    ->unique(table: 'workstations', column: 'serial_number')
+                                    ->rule(Rule::unique('workstations', 'serial_number'))
                                     ->validationMessages(['unique' => 'SN sudah terdaftar.', 'distinct' => 'SN dobel di daftar ini.']),
                                 TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
                             ]),
@@ -315,7 +316,10 @@ class WorkstationResource extends Resource
                     ->searchable(['asset_code', 'hostname', 'serial_number'])
                     ->description(fn (Workstation $record) => $record->serial_number ? "SN {$record->serial_number}" : null),
 
-                TextColumn::make('ownership')->label('Kepemilikan')->badge(),
+                TextColumn::make('ownership')->label('Kepemilikan')->badge()
+                    ->description(fn (Workstation $record) => ($partner = $record->swapPartner())
+                        ? '⇄ Ditukar ' . ($partner->asset_code ?: $partner->display_name)
+                        : null),
 
                 TextColumn::make('spec')
                     ->label('Spesifikasi')
@@ -364,7 +368,7 @@ class WorkstationResource extends Resource
                         ->modalWidth('md')
                         ->schema([
                             TextInput::make('serial_number')->label('Serial number')->required()->maxLength(100)
-                                ->unique(table: 'workstations', column: 'serial_number'),
+                                ->rule(Rule::unique('workstations', 'serial_number')),
                             TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
                         ])
                         ->action(function (Workstation $record, array $data): void {
@@ -386,7 +390,16 @@ class WorkstationResource extends Resource
                         ->url(fn (Workstation $record) => $record->handed_over_invoice_id
                             ? InvoiceResource::getUrl('view', ['record' => $record->handed_over_invoice_id])
                             : null),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->before(function (Workstation $record, DeleteAction $action) {
+                            if (static::usedByInstallation($record)) {
+                                \Filament\Notifications\Notification::make()
+                                    ->title('PC Masih Dipakai Di Data Instalasi')
+                                    ->body('Hapus Instalasinya Dulu (Atau Invoicenya), PC Akan Ikut Terhapus.')
+                                    ->danger()->send();
+                                $action->cancel();
+                            }
+                        }),
                     RestoreAction::make(),
                     SafeForceDelete::make(blockedWhen: fn (Workstation $record) => Installation::query()
                         ->where('workstation_id', $record->getKey())
@@ -398,7 +411,16 @@ class WorkstationResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Support\Collection $records) {
+                            $blocked = $records->filter(fn (Workstation $pc) => static::usedByInstallation($pc));
+                            $records->reject(fn (Workstation $pc) => static::usedByInstallation($pc))->each->delete();
+                            if ($blocked->isNotEmpty()) {
+                                \Filament\Notifications\Notification::make()
+                                    ->title($blocked->count() . ' PC Tidak Dihapus Karena Masih Dipakai Di Data Instalasi')
+                                    ->warning()->send();
+                            }
+                        }),
                 ]),
             ])
             ->emptyStateHeading('Belum ada PC')
@@ -429,5 +451,13 @@ class WorkstationResource extends Resource
     public static function getNavigationBadgeTooltip(): ?string
     {
         return 'Stok PC Di Gudang';
+    }
+
+    /** PC masih tercatat di instalasi yang aktif (tempat instal atau PC yang diserahkan). */
+    public static function usedByInstallation(Workstation $pc): bool
+    {
+        return Installation::query()
+            ->where(fn ($query) => $query->where('workstation_id', $pc->getKey())->orWhere('delivered_workstation_id', $pc->getKey()))
+            ->exists();
     }
 }

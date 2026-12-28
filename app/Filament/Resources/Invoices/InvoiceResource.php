@@ -27,6 +27,7 @@ use Filament\Actions\RestoreAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -96,7 +97,8 @@ class InvoiceResource extends Resource
      * Isi awal item invoice dari produk di PO.
      * Contoh: PO "Tricefy ×2" -> 2 baris Tricefy.
      */
-    public static function itemsFromPurchaseOrder(?PurchaseOrder $po): array
+    /** Baris produk invoice dari SISA item PO yang belum ditagih (R-04). */
+    public static function itemsFromPurchaseOrder(?PurchaseOrder $po, ?int $exceptInvoiceId = null): array
     {
         if (! $po) {
             return [];
@@ -105,8 +107,9 @@ class InvoiceResource extends Resource
         $items = [];
         $i = 0;
         foreach ($po->items as $poItem) {
-            for ($n = 0; $n < max(1, $poItem->quantity); $n++) {
+            for ($n = 0; $n < $poItem->remaining($exceptInvoiceId); $n++) {
                 $items['item-' . $i++] = [
+                    'purchase_order_item_id' => $poItem->id,
                     'product' => $poItem->product->value,
                     'notes' => $poItem->description,
                     'contract_years' => $poItem->product === Product::Tricefy ? 1 : null,
@@ -117,6 +120,13 @@ class InvoiceResource extends Resource
 
         return $items;
     }
+
+    /** Sisa produk PO yang belum ditagih (semua item). */
+    public static function remainingOnPurchaseOrder(?PurchaseOrder $po, ?int $exceptInvoiceId = null): int
+    {
+        return $po ? $po->items->sum(fn ($poItem) => $poItem->remaining($exceptInvoiceId)) : 0;
+    }
+
 
     /** Kosongkan kolom yang tidak relevan dengan produk / paket sebelum disimpan. */
     public static function cleanItem(array $data): array
@@ -142,16 +152,18 @@ class InvoiceResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Data invoice')
-                ->columns(3)
+            Section::make('Purchase Order')
+                ->icon(Heroicon::OutlinedDocumentText)
+                ->columns(['default' => 1, 'md' => 3])
                 ->columnSpanFull()
                 ->schema([
                     Select::make('purchase_order_id')
                         ->label('Purchase Order')
-                        ->options(fn () => PurchaseOrder::query()
-                            ->with('customer')
+                        ->options(fn (string $operation) => PurchaseOrder::query()
+                            ->with(['customer', 'items'])
                             ->latest('po_date')
                             ->get()
+                            ->when($operation === 'create', fn ($pos) => $pos->filter(fn (PurchaseOrder $po) => static::remainingOnPurchaseOrder($po) > 0))
                             ->mapWithKeys(fn (PurchaseOrder $po) => [$po->id => "{$po->po_number} — {$po->customer?->name}"])
                             ->all())
                         ->searchable()
@@ -163,21 +175,40 @@ class InvoiceResource extends Resource
                                 $set('items', static::itemsFromPurchaseOrder(PurchaseOrder::with('items')->find($state)));
                             }
                         })
-                        ->helperText(fn ($get) => ($po = PurchaseOrder::with('customer')->find($get('purchase_order_id')))
-                            ? "Customer: {$po->customer?->name} · Tgl PO: {$po->po_date?->format('d/m/Y')}"
-                            : 'Produk di bawah terisi otomatis dari PO.')
-                        ->columnSpan(2),
+                        ->columnSpanFull(),
+
+                    // Info PO terpilih: tampil rapi sebagai data, bukan teks bantuan
+                    TextEntry::make('po_customer')
+                        ->label('Customer')
+                        ->state(fn ($get) => PurchaseOrder::with('customer')->find($get('purchase_order_id'))?->customer?->name)
+                        ->weight('semibold')
+                        ->visible(fn ($get) => filled($get('purchase_order_id'))),
+                    TextEntry::make('po_date_info')
+                        ->label('Tanggal PO')
+                        ->state(fn ($get) => PurchaseOrder::find($get('purchase_order_id'))?->po_date?->format('d/m/Y'))
+                        ->visible(fn ($get) => filled($get('purchase_order_id'))),
+                    TextEntry::make('po_items_info')
+                        ->label('Produk Di PO')
+                        ->state(fn ($get) => PurchaseOrder::with('items')->find($get('purchase_order_id'))?->items
+                            ->map(fn ($poItem) => $poItem->product?->getLabel() . ' × ' . $poItem->quantity)->implode(', '))
+                        ->visible(fn ($get) => filled($get('purchase_order_id'))),
+                ]),
+
+            Section::make('Data Invoice')
+                ->icon(Heroicon::OutlinedReceiptPercent)
+                ->columns(['default' => 1, 'md' => 3])
+                ->columnSpanFull()
+                ->schema([
 
                     TextInput::make('invoice_number')
-                        ->label('No. invoice')
-                        ->placeholder('INV-0001')
+                        ->label('No. Invoice')
                         ->required()
                         ->maxLength(100)
                         ->unique(ignoreRecord: true)
-                        ->validationMessages(['unique' => 'No. invoice ini sudah dipakai (cek juga Data terhapus).']),
+                        ->validationMessages(['unique' => 'No. Invoice Ini Sudah Dipakai (Cek Juga Data Terhapus).']),
 
                     DatePicker::make('invoice_date')
-                        ->label('Tanggal rilis invoice')
+                        ->label('Tanggal Rilis Invoice')
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->default(now())
@@ -186,7 +217,7 @@ class InvoiceResource extends Resource
                         ->required(),
 
                     TextInput::make('final_price')
-                        ->label('Harga final (grand total)')
+                        ->label('Harga Final (Grand Total)')
                         ->disabled(fn (?Invoice $record) => (bool) $record?->hasPayments())
                         ->prefix('Rp')
                         ->required()
@@ -201,11 +232,13 @@ class InvoiceResource extends Resource
                         ->options(PaymentMethod::class)
                         ->default(PaymentMethod::Cash->value)
                         ->inline()
-                        ->required()
-                        ->helperText('Jadwal termin diatur di tahap Penagihan.'),
+                        ->required(),
+
+                    Textarea::make('notes')->label('Catatan')->rows(2)->autosize()
+                        ->columnSpan(['default' => 1, 'md' => 2]),
 
                     FileUpload::make('file_path')
-                        ->label('File invoice (PDF/gambar)')
+                        ->label('File Invoice (PDF / Gambar)')
                         ->disk('public')
                         ->directory('invoices')
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
@@ -213,12 +246,11 @@ class InvoiceResource extends Resource
                         ->downloadable()
                         ->openable()
                         ->columnSpanFull(),
-
-                    Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
                 ]),
 
             Section::make('Produk')
-                ->description('1 baris = 1 lisensi ViewPoint atau 1 akun Tricefy.')
+                ->icon(Heroicon::OutlinedCube)
+                ->description('Diambil Dari PO')
                 ->columnSpanFull()
                 ->schema([
                         Repeater::make('items')
@@ -229,39 +261,52 @@ class InvoiceResource extends Resource
                         ->orderColumn('sort')
                         ->minItems(1)
                         ->defaultItems(0)
-                        ->addActionLabel('Tambah produk')
+                        ->addable(false)          // R-04: produk hanya dari PO
                         ->collapsible()
-                        ->cloneable()
+                        ->rule(fn (?Invoice $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
+                            $counts = collect($value)->pluck('purchase_order_item_id')->filter()->countBy();
+
+                            foreach ($counts as $poItemId => $count) {
+                                $poItem = \App\Models\PurchaseOrderItem::find($poItemId);
+                                $left = $poItem?->remaining($record?->getKey()) ?? 0;
+
+                                if ($count > $left) {
+                                    $fail("{$poItem?->product?->getLabel()} Melebihi Jumlah Di PO (Sisa {$left}).");
+                                }
+                            }
+                        })
                         ->columns(6)
                         ->itemLabel(function (array $state): string {
                             $product = $state['product'] ?? null;
                             $product = $product instanceof Product ? $product : Product::tryFrom((string) $product);
 
-                            return $product?->getLabel() ?? 'Produk baru';
+                            return $product?->getLabel() ?? 'Produk';
                         })
                         ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => static::cleanItem($data))
                         ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => static::cleanItem($data))
                         ->schema([
+                            Hidden::make('purchase_order_item_id'),
+
                             Select::make('product')
                                 ->label('Produk')
                                 ->options(Product::class)
                                 ->native(false)
                                 ->required()
                                 ->live()
+                                ->disabled()        // R-04: produk terkunci sesuai PO
+                                ->dehydrated()
                                 ->columnSpan(2),
 
                             // ---------- ViewPoint 6 ----------
                             TextInput::make('vp_package')
                                 ->label('Package')
-                                ->placeholder('Obgyn / Cardiac / Radiology')
                                 ->datalist(['Obgyn', 'Cardiac', 'Radiology', 'Fetal Echo', 'Gynecology'])
                                 ->maxLength(100)
                                 ->required(fn ($get) => static::is($get('product'), Product::Viewpoint))
                                 ->visible(fn ($get) => static::is($get('product'), Product::Viewpoint))
                                 ->columnSpan(2),
                             TextInput::make('ge_order_number')
-                                ->label('No. order GE')
-                                ->placeholder('dari principal GE Healthcare')
+                                ->label('No. Order GE')
                                 ->maxLength(100)
                                 ->visible(fn ($get) => static::is($get('product'), Product::Viewpoint))
                                 ->columnSpan(2),
@@ -276,27 +321,27 @@ class InvoiceResource extends Resource
                                 ->visible(fn ($get) => static::is($get('product'), Product::Tricefy))
                                 ->columnSpan(2),
                             TextInput::make('study_quota')
-                                ->label('Jumlah studies')
+                                ->label('Jumlah Studies')
                                 ->numeric()
                                 ->minValue(1)
-                                ->suffix('studies')
+                                ->suffix('Studies')
                                 ->required(fn ($get) => static::is($get('product'), Product::Tricefy) && static::is($get('tricefy_plan'), TricefyPlan::PerStudies))
                                 ->visible(fn ($get) => static::is($get('product'), Product::Tricefy) && static::is($get('tricefy_plan'), TricefyPlan::PerStudies))
                                 ->columnSpan(1),
                             TextInput::make('scanner_quota')
-                                ->label('Jumlah scanner')
+                                ->label('Jumlah Scanner')
                                 ->numeric()
                                 ->minValue(1)
-                                ->suffix('scanner')
+                                ->suffix('Scanner')
                                 ->required(fn ($get) => static::is($get('product'), Product::Tricefy) && static::is($get('tricefy_plan'), TricefyPlan::PerScanner))
                                 ->visible(fn ($get) => static::is($get('product'), Product::Tricefy) && static::is($get('tricefy_plan'), TricefyPlan::PerScanner))
                                 ->columnSpan(1),
                             TextInput::make('contract_years')
-                                ->label('Masa kontrak')
+                                ->label('Masa Kontrak')
                                 ->numeric()
                                 ->minValue(1)
                                 ->maxValue(10)
-                                ->suffix('tahun')
+                                ->suffix('Tahun')
                                 ->required(fn ($get) => static::is($get('product'), Product::Tricefy))
                                 ->visible(fn ($get) => static::is($get('product'), Product::Tricefy))
                                 ->columnSpan(1),
@@ -502,8 +547,7 @@ class InvoiceResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada invoice')
-            ->emptyStateDescription('Buat invoice dari halaman detail PO, atau klik "Invoice baru".');
+            ->emptyStateHeading('Belum Ada Invoice');
     }
 
         public static function getRelations(): array

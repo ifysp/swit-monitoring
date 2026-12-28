@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class InvoiceItem extends Model
 {
     protected $fillable = [
-        'invoice_id', 'product',
+        'invoice_id', 'purchase_order_item_id', 'product',
         'vp_package', 'ge_order_number',
         'tricefy_plan', 'study_quota', 'scanner_quota', 'contract_years',
         'notes', 'sort',
@@ -30,6 +30,12 @@ class InvoiceItem extends Model
             'scanner_quota' => 'integer',
             'contract_years' => 'integer',
         ];
+    }
+
+    /** Item PO yang ditagih oleh baris invoice ini (R-04). */
+    public function purchaseOrderItem(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(PurchaseOrderItem::class);
     }
 
     public function invoice(): BelongsTo
