@@ -102,6 +102,24 @@ class InstallationsRelationManager extends RelationManager
     }
 
     /** Pilihan PC milik RS di ruangan ini + yang sedang dipilih. */
+    /** Semua PC yang sudah ada di ruangan (diserahkan / milik RS) — 1 PC bisa dipakai Tricefy & ViewPoint sekaligus. */
+    public static function roomPcOptions(?int $roomId, ?int $selectedId = null): array
+    {
+        if (! $roomId && ! $selectedId) {
+            return [];
+        }
+
+        return Workstation::query()
+            ->with('drives')
+            ->where(fn (Builder $w) => $w
+                ->where(fn (Builder $w2) => $w2->where('room_id', $roomId ?? 0)->whereNot('ownership', PcOwnership::StokSwit->value))
+                ->when($selectedId, fn (Builder $w2) => $w2->orWhere('id', $selectedId)))
+            ->orderBy('asset_code')->orderBy('hostname')
+            ->get()
+            ->mapWithKeys(fn (Workstation $pc) => [$pc->id => $pc->label . '  [' . $pc->ownership->getLabel() . ']'])
+            ->all();
+    }
+
     protected static function rsPcOptions(?int $roomId, ?int $selectedId): array
     {
         return Workstation::query()
@@ -163,6 +181,15 @@ class InstallationsRelationManager extends RelationManager
 
     public static function createRsPc(array $data, $roomId, string $ownership = 'milik_rs'): int
     {
+        // Hostname sama di ruangan yang sama = PC yang sama → pakai yang sudah ada, jangan dobel
+        $hostname = strtoupper(trim((string) ($data['hostname'] ?? '')));
+        if ($roomId && $hostname !== '') {
+            $existing = Workstation::query()->where('room_id', $roomId)->where('hostname', $hostname)->value('id');
+            if ($existing) {
+                return $existing;
+            }
+        }
+
         $pc = Workstation::create([
             ...collect($data)->except('drives')->all(),
             'ownership' => $ownership,
@@ -233,9 +260,11 @@ class InstallationsRelationManager extends RelationManager
                         ->searchable()
                         ->required()
                         ->live()
-                        ->afterStateUpdated(function ($set) {
+                        ->afterStateUpdated(function ($state, $set) {
                             $set('usg_unit_id', null);
                             $set('rs_pc_id', null);
+                            $set('room_pc_id', null);
+                            $set('pc_source', filled(static::roomPcOptions((int) $state)) ? 'ada' : 'stok');
                         })
                         // tambah ruangan baru langsung dari sini
                         ->createOptionForm([
@@ -269,7 +298,8 @@ class InstallationsRelationManager extends RelationManager
                     ToggleButtons::make('pc_source')
                         ->label('PC Yang Dipakai')
                         ->options([
-                            'stok' => 'PC Dari Stok SWIT',
+                            'ada' => 'PC Yang Sudah Ada Di Ruangan',
+                            'stok' => 'PC Baru Dari Stok SWIT',
                             'rs' => 'PC Milik RS',
                         ])
                         ->default('stok')
@@ -278,11 +308,20 @@ class InstallationsRelationManager extends RelationManager
                         ->required()
                         ->columnSpanFull(),
 
+                    Select::make('room_pc_id')
+                        ->label('PC Di Ruangan Ini')
+                        ->options(fn ($get) => static::roomPcOptions($get('room_id'), $get('room_pc_id')))
+                        ->searchable()
+                        ->visible(fn ($get) => $get('pc_source') === 'ada')
+                        ->required(fn ($get) => $get('pc_source') === 'ada')
+                        ->columnSpanFull(),
+
                     Select::make('stock_pc_id')
                         ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT Yang Diserahkan' : 'PC SWIT')
                         ->options(fn ($get) => static::switPcOptions($get('room_id'), $get('stock_pc_id')))
                         ->searchable()
-                        ->required()
+                        ->visible(fn ($get) => $get('pc_source') !== 'ada')
+                        ->required(fn ($get) => $get('pc_source') !== 'ada')
                         ->columnSpan(fn ($get) => $get('pc_source') === 'rs' ? 1 : 'full'),
 
                     Select::make('rs_pc_id')
@@ -454,6 +493,7 @@ class InstallationsRelationManager extends RelationManager
                             return ['installed_at' => now()->toDateString(), 'pc_source' => 'stok'];
                         }
                         $isRs = $installation->workstation?->ownership === PcOwnership::MilikRs;
+                        $source = $installation->delivered_workstation_id ? ($isRs ? 'rs' : 'stok') : 'ada';
 
                         return [
                             ...$installation->only([
@@ -462,21 +502,27 @@ class InstallationsRelationManager extends RelationManager
                                 'account_email', 'email_password', 'tricefy_password', 'account_id',
                                 'notes',
                             ]),
-                            'pc_source' => $isRs ? 'rs' : 'stok',
-                            'stock_pc_id' => $installation->delivered_workstation_id ?? ($isRs ? null : $installation->workstation_id),
-                            'rs_pc_id' => $isRs ? $installation->workstation_id : null,
+                            'pc_source' => $source,
+                            'room_pc_id' => $source === 'ada' ? $installation->workstation_id : null,
+                            'stock_pc_id' => $source === 'stok' ? $installation->workstation_id : $installation->delivered_workstation_id,
+                            'rs_pc_id' => $source === 'rs' ? $installation->workstation_id : null,
                         ];
                     })
                     ->schema(fn (InvoiceItem $record) => $this->installationForm($record))
                     ->action(function (InvoiceItem $record, array $data): void {
                         $invoice = $this->getOwnerRecord();
-                        $fromStock = ($data['pc_source'] ?? 'stok') === 'stok';
+                        $source = $data['pc_source'] ?? 'stok';
+                        $fromStock = $source === 'stok';
 
                         // PC tempat aplikasi diinstal
-                        $data['workstation_id'] = $fromStock ? ($data['stock_pc_id'] ?? null) : ($data['rs_pc_id'] ?? null);
-                        // PC SWIT yang diserahkan ke RS — selalu ada (stok berkurang), juga saat aplikasi dipasang di PC RS
-                        $data['delivered_workstation_id'] = $data['stock_pc_id'] ?? null;
-                        unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id']);
+                        $data['workstation_id'] = match ($source) {
+                            'ada' => $data['room_pc_id'] ?? null,
+                            'rs' => $data['rs_pc_id'] ?? null,
+                            default => $data['stock_pc_id'] ?? null,
+                        };
+                        // PC SWIT yang diserahkan ke RS (stok berkurang). PC yang sudah ada di ruangan tidak diserahkan lagi.
+                        $data['delivered_workstation_id'] = $source === 'ada' ? null : ($data['stock_pc_id'] ?? null);
+                        unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id'], $data['room_pc_id']);
 
                         DB::transaction(function () use ($record, $data, $invoice, $fromStock) {
                             $roomId = (int) $data['room_id'];
