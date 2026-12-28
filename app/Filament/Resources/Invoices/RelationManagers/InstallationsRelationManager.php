@@ -300,10 +300,11 @@ class InstallationsRelationManager extends RelationManager
                         ->options([
                             'ada' => 'PC Yang Sudah Ada Di Ruangan',
                             'stok' => 'PC Baru Dari Stok SWIT',
-                            'rs' => 'PC Milik RS',
+                            'tukar' => 'PC Milik RS, Ditukar PC SWIT',
+                            'rs' => 'PC Milik RS (Tanpa Tukar)',
                         ])
                         ->default('stok')
-                        ->inline()
+                        ->columns(['default' => 1, 'md' => 2])
                         ->live()
                         ->required()
                         ->columnSpanFull(),
@@ -317,19 +318,20 @@ class InstallationsRelationManager extends RelationManager
                         ->columnSpanFull(),
 
                     Select::make('stock_pc_id')
-                        ->label(fn ($get) => $get('pc_source') === 'rs' ? 'PC SWIT Yang Diserahkan (Jika Ada)' : 'PC SWIT')
+                        ->label(fn ($get) => $get('pc_source') === 'tukar' ? 'PC SWIT Yang Diserahkan' : 'PC SWIT')
                         ->options(fn ($get) => static::switPcOptions($get('room_id'), $get('stock_pc_id')))
                         ->searchable()
-                        ->visible(fn ($get) => $get('pc_source') !== 'ada')
-                        ->required(fn ($get) => $get('pc_source') === 'stok')
-                        ->columnSpan(fn ($get) => $get('pc_source') === 'rs' ? 1 : 'full'),
+                        ->visible(fn ($get) => in_array($get('pc_source'), ['stok', 'tukar']))
+                        ->required(fn ($get) => in_array($get('pc_source'), ['stok', 'tukar']))
+                        ->columnSpan(fn ($get) => $get('pc_source') === 'tukar' ? 1 : 'full'),
 
                     Select::make('rs_pc_id')
                         ->label('PC Milik RS')
                         ->options(fn ($get) => static::rsPcOptions($get('room_id'), $get('rs_pc_id')))
                         ->searchable()
-                        ->visible(fn ($get) => $get('pc_source') === 'rs')
-                        ->required(fn ($get) => $get('pc_source') === 'rs')
+                        ->visible(fn ($get) => in_array($get('pc_source'), ['rs', 'tukar']))
+                        ->required(fn ($get) => in_array($get('pc_source'), ['rs', 'tukar']))
+                        ->columnSpan(fn ($get) => $get('pc_source') === 'tukar' ? 1 : 'full')
                         ->disabled(fn ($get) => blank($get('room_id')))
                         ->createOptionForm(static::newRsPcForm())
                         ->createOptionModalHeading('Tambah PC Milik RS')
@@ -493,7 +495,7 @@ class InstallationsRelationManager extends RelationManager
                             return ['installed_at' => now()->toDateString(), 'pc_source' => 'stok'];
                         }
                         $isRs = $installation->workstation?->ownership === PcOwnership::MilikRs;
-                        $source = $installation->delivered_workstation_id ? ($isRs ? 'rs' : 'stok') : 'ada';
+                        $source = $installation->delivered_workstation_id ? ($isRs ? 'tukar' : 'stok') : ($isRs ? 'rs' : 'ada');
 
                         return [
                             ...$installation->only([
@@ -505,7 +507,7 @@ class InstallationsRelationManager extends RelationManager
                             'pc_source' => $source,
                             'room_pc_id' => $source === 'ada' ? $installation->workstation_id : null,
                             'stock_pc_id' => $source === 'stok' ? $installation->workstation_id : $installation->delivered_workstation_id,
-                            'rs_pc_id' => $source === 'rs' ? $installation->workstation_id : null,
+                            'rs_pc_id' => in_array($source, ['rs', 'tukar']) ? $installation->workstation_id : null,
                         ];
                     })
                     ->schema(fn (InvoiceItem $record) => $this->installationForm($record))
@@ -517,11 +519,11 @@ class InstallationsRelationManager extends RelationManager
                         // PC tempat aplikasi diinstal
                         $data['workstation_id'] = match ($source) {
                             'ada' => $data['room_pc_id'] ?? null,
-                            'rs' => $data['rs_pc_id'] ?? null,
+                            'rs', 'tukar' => $data['rs_pc_id'] ?? null,
                             default => $data['stock_pc_id'] ?? null,
                         };
                         // PC SWIT yang diserahkan ke RS (stok berkurang). PC yang sudah ada di ruangan tidak diserahkan lagi.
-                        $data['delivered_workstation_id'] = $source === 'ada' ? null : ($data['stock_pc_id'] ?? null);
+                        $data['delivered_workstation_id'] = in_array($source, ['stok', 'tukar']) ? ($data['stock_pc_id'] ?? null) : null;
                         unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id'], $data['room_pc_id']);
 
                         DB::transaction(function () use ($record, $data, $invoice, $fromStock) {
