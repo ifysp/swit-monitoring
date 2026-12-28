@@ -59,7 +59,6 @@ class PurchaseOrdersRelationManager extends RelationManager
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(fn (PurchaseOrder $record) => PurchaseOrderResource::getUrl('view', ['record' => $record])),
             ])
-            ->emptyStateHeading('Belum ada PO')
-            ->emptyStateDescription('Klik "PO baru" untuk mencatat PO customer ini.');
+            ->emptyStateHeading('Belum Ada PO');
     }
 }

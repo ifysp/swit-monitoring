@@ -12,15 +12,17 @@ class ManageServiceVisits extends ManageRecords
 {
     protected static string $resource = ServiceVisitResource::class;
 
-    protected ?string $subheading = 'Riwayat kunjungan, troubleshoot & maintenance di customer.';
+    protected ?string $subheading = 'Riwayat Kunjungan, Troubleshoot & Maintenance Di Customer.';
 
     protected function getHeaderActions(): array
     {
         return [
             CreateAction::make()
-                ->label('Catat kunjungan')
+                ->label('Catat Kunjungan')
+                ->modalHeading('Catat Kunjungan')
+                ->slideOver()
                 ->icon('heroicon-o-plus')
-                ->modalWidth('3xl'),
+                ->modalWidth('2xl'),
         ];
     }
 }

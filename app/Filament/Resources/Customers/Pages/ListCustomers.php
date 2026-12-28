@@ -16,7 +16,7 @@ class ListCustomers extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('Customer baru')
+                ->label('Tambah Customer Baru')
                 ->icon('heroicon-o-plus'),
         ];
     }

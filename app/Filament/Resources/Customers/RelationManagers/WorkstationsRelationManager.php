@@ -60,7 +60,6 @@ class WorkstationsRelationManager extends RelationManager
                 EquipmentFields::moveAction()->iconButton()->tooltip('Pindah ruangan'),
                 EquipmentFields::historyAction()->iconButton()->tooltip('Riwayat'),
             ])
-            ->emptyStateHeading('Belum ada PC di customer ini')
-            ->emptyStateDescription('PC tercatat otomatis saat instalasi (pilih PC dari stok SWIT atau tambah PC milik RS).');
+            ->emptyStateHeading('Belum Ada PC Di Customer Ini');
     }
 }

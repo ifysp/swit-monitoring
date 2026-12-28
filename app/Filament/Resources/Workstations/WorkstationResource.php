@@ -349,7 +349,7 @@ class WorkstationResource extends Resource
                         ? $query->whereHas('room', fn (Builder $room) => $room->where('customer_id', $data['value']))
                         : $query),
                 SelectFilter::make('status')->label('Status')->options(EquipmentStatus::class),
-                TrashedFilter::make()->label('Data terhapus'),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 EquipmentFields::moveAction()->iconButton()->tooltip('Pindah ruangan'),

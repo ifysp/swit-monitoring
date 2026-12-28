@@ -251,7 +251,7 @@ class PurchaseOrderResource extends Resource
                         ->when($data['from'] ?? null, fn (Builder $q2, $date) => $q2->whereDate('po_date', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $q2, $date) => $q2->whereDate('po_date', '<=', $date))),
 
-                TrashedFilter::make()->label('Data terhapus'),
+                TrashedFilter::make(),
             ])
             ->recordActions([
                 ViewAction::make()->iconButton()->tooltip('Lihat'),

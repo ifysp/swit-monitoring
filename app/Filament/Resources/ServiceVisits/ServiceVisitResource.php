@@ -74,9 +74,14 @@ class ServiceVisitResource extends Resource
             ? $get('customer_id')
             : $livewire->getOwnerRecord()->getKey();
 
+        // 1 kolom di HP, 2 kolom di laptop
+        $cols = ['default' => 1, 'md' => 2];
+
         return [
             Section::make('Kunjungan')
-                ->columns(2)
+                ->columnSpanFull()
+                ->icon(Heroicon::OutlinedCalendarDays)
+                ->columns($cols)
                 ->schema([
                     Select::make('customer_id')
                         ->label('Customer')
@@ -91,7 +96,7 @@ class ServiceVisitResource extends Resource
                         ->visible($withCustomer)
                         ->columnSpanFull(),
                     DatePicker::make('visited_at')
-                        ->label('Tanggal kunjungan')
+                        ->label('Tanggal Kunjungan')
                         ->native(false)
                         ->displayFormat('d/m/Y')
                         ->maxDate(now()->addDay())
@@ -102,14 +107,23 @@ class ServiceVisitResource extends Resource
                         ->default(fn () => Auth::user()?->name)
                         ->maxLength(100),
                     ToggleButtons::make('type')
-                        ->label('Jenis')
+                        ->label('Jenis Kunjungan')
                         ->options(VisitType::class)
                         ->default(VisitType::Troubleshoot->value)
                         ->inline()
                         ->required()
                         ->columnSpanFull(),
+                ]),
+
+            Section::make('Lokasi')
+                ->columnSpanFull()
+                ->icon(Heroicon::OutlinedMapPin)
+                ->description('Opsional')
+                ->columns($cols)
+                ->collapsible()
+                ->schema([
                     Select::make('room_id')
-                        ->label('Ruangan (opsional)')
+                        ->label('Ruangan')
                         ->options(fn ($get, $livewire) => Room::query()
                             ->where('customer_id', $customerId($get, $livewire))
                             ->orderBy('name')->pluck('name', 'id')->all())
@@ -117,7 +131,7 @@ class ServiceVisitResource extends Resource
                         ->live()
                         ->afterStateUpdated(fn ($set) => $set('installation_id', null)),
                     Select::make('installation_id')
-                        ->label('Instalasi terkait (opsional)')
+                        ->label('Instalasi Terkait')
                         ->options(fn ($get, $livewire) => Installation::query()
                             ->with(['room', 'usgUnit'])
                             ->whereHas('room', fn (Builder $query) => $query->where('customer_id', $customerId($get, $livewire)))
@@ -133,27 +147,39 @@ class ServiceVisitResource extends Resource
                         ->searchable(),
                 ]),
 
-            Section::make('Hasil')
+            Section::make('Hasil Kunjungan')
+                ->columnSpanFull()
+                ->icon(Heroicon::OutlinedClipboardDocumentCheck)
                 ->schema([
-                    Textarea::make('complaint')->label('Keluhan / kondisi awal')->rows(3),
-                    Textarea::make('action_taken')->label('Tindakan')->rows(3),
+                    Textarea::make('complaint')->label('Keluhan / Kondisi Awal')->rows(3)->autosize(),
+                    Textarea::make('action_taken')->label('Tindakan')->rows(3)->autosize(),
                     ToggleButtons::make('result')
                         ->label('Status')
                         ->options(VisitResult::class)
                         ->default(VisitResult::Selesai->value)
                         ->inline()
                         ->required(),
+                ]),
+
+            Section::make('Lampiran & Catatan')
+                ->columnSpanFull()
+                ->icon(Heroicon::OutlinedPaperClip)
+                ->description('Opsional')
+                ->collapsible()
+                ->schema([
                     FileUpload::make('attachments')
-                        ->label('Lampiran (foto / PDF, opsional)')
+                        ->label('Foto / PDF')
                         ->disk('public')
                         ->directory('kunjungan')
                         ->multiple()
                         ->maxFiles(10)
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
                         ->maxSize(10240)
+                        ->panelLayout('grid')
+                        ->imagePreviewHeight('120')
                         ->downloadable()
                         ->openable(),
-                    Textarea::make('notes')->label('Catatan lain')->rows(2),
+                    Textarea::make('notes')->label('Catatan Lain')->rows(2)->autosize(),
                 ]),
         ];
     }
@@ -198,9 +224,9 @@ class ServiceVisitResource extends Resource
     public static function tableActions(): array
     {
         return [
-            ViewAction::make()->iconButton()->tooltip('Lihat')->modalWidth('3xl'),
+            ViewAction::make()->iconButton()->tooltip('Lihat')->slideOver()->modalWidth('2xl'),
             ActionGroup::make([
-                EditAction::make()->modalWidth('3xl'),
+                EditAction::make()->slideOver()->modalWidth('2xl')->modalHeading('Ubah Catatan Kunjungan'),
                 DeleteAction::make(),
             ]),
         ];
@@ -220,8 +246,7 @@ class ServiceVisitResource extends Resource
                 ...static::tableFilters(),
             ])
             ->recordActions(static::tableActions())
-            ->emptyStateHeading('Belum ada catatan kunjungan')
-            ->emptyStateDescription('Catat setiap kunjungan / troubleshoot supaya riwayat per customer terlihat.');
+            ->emptyStateHeading('Belum Ada Catatan Kunjungan');
     }
 
     public static function getPages(): array
