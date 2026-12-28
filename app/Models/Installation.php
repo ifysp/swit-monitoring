@@ -199,14 +199,16 @@ class Installation extends Model
 
         // Instalasi dihapus (mis. invoice dihapus) → PC yang terpasang karena instalasi ini dilepas lagi
         static::deleted(function (Installation $installation) {
-            if (! $installation->isForceDeleting()) {
+            if (! $installation->isForceDeleting() && ! $installation->is_legacy) {
                 $installation->releaseWorkstations();
             }
         });
 
         // Instalasi dipulihkan → PC dipasang lagi
         static::restored(function (Installation $installation) {
-            $installation->reattachWorkstations();
+            if (! $installation->is_legacy) {
+                $installation->reattachWorkstations();
+            }
         });
     }
 

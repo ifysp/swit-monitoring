@@ -387,7 +387,16 @@ class WorkstationResource extends Resource
                         ->url(fn (Workstation $record) => $record->handed_over_invoice_id
                             ? InvoiceResource::getUrl('view', ['record' => $record->handed_over_invoice_id])
                             : null),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->before(function (Workstation $record, DeleteAction $action) {
+                            if (static::usedByInstallation($record)) {
+                                \Filament\Notifications\Notification::make()
+                                    ->title('PC Masih Dipakai Di Data Instalasi')
+                                    ->body('Hapus Instalasinya Dulu (Atau Invoicenya), PC Akan Ikut Terhapus.')
+                                    ->danger()->send();
+                                $action->cancel();
+                            }
+                        }),
                     RestoreAction::make(),
                     SafeForceDelete::make(blockedWhen: fn (Workstation $record) => Installation::query()
                         ->where('workstation_id', $record->getKey())
@@ -399,7 +408,16 @@ class WorkstationResource extends Resource
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->action(function (\Illuminate\Support\Collection $records) {
+                            $blocked = $records->filter(fn (Workstation $pc) => static::usedByInstallation($pc));
+                            $records->reject(fn (Workstation $pc) => static::usedByInstallation($pc))->each->delete();
+                            if ($blocked->isNotEmpty()) {
+                                \Filament\Notifications\Notification::make()
+                                    ->title($blocked->count() . ' PC Tidak Dihapus Karena Masih Dipakai Di Data Instalasi')
+                                    ->warning()->send();
+                            }
+                        }),
                 ]),
             ])
             ->emptyStateHeading('Belum ada PC')
@@ -430,5 +448,13 @@ class WorkstationResource extends Resource
     public static function getNavigationBadgeTooltip(): ?string
     {
         return 'Stok PC Di Gudang';
+    }
+
+    /** PC masih tercatat di instalasi yang aktif (tempat instal atau PC yang diserahkan). */
+    public static function usedByInstallation(Workstation $pc): bool
+    {
+        return Installation::query()
+            ->where(fn ($query) => $query->where('workstation_id', $pc->getKey())->orWhere('delivered_workstation_id', $pc->getKey()))
+            ->exists();
     }
 }

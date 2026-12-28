@@ -21,16 +21,30 @@ class EquipmentFields
      * Pilih Customer dulu, lalu Ruangan milik customer tsb.
      * Customer kosong = alat belum ditempatkan (gudang).
      */
+    /** Customer pemilik PC yang sudah diserahkan / milik RS (tidak boleh pindah ke customer lain). */
+    public static function lockedCustomerId(?Model $record): ?int
+    {
+        if (! $record instanceof \App\Models\Workstation || $record->ownership === \App\Enums\PcOwnership::StokSwit) {
+            return null;
+        }
+
+        return $record->room?->customer_id;
+    }
+
     public static function roomPicker(): array
     {
         return [
             Select::make('customer_id')
                 ->label('Customer')
                 ->placeholder('Belum ditempatkan (gudang)')
-                ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                ->options(fn (?Model $record) => Customer::query()
+                    // PC yang sudah diserahkan / milik RS hanya bisa pindah di customer yang sama
+                    ->when(static::lockedCustomerId($record), fn ($query, $customerId) => $query->whereKey($customerId))
+                    ->orderBy('name')->pluck('name', 'id')->all())
                 ->searchable()
                 ->live()
                 ->afterStateUpdated(fn ($set) => $set('room_id', null))
+                ->required(fn (?Model $record) => filled(static::lockedCustomerId($record)))
                 ->dehydrated(false),   // tidak disimpan; yang disimpan hanya room_id
 
             Select::make('room_id')
