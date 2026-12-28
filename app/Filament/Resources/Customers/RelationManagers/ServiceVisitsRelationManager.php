@@ -36,7 +36,7 @@ class ServiceVisitsRelationManager extends RelationManager
             ->columns(ServiceVisitResource::tableColumns(withCustomer: false))
             ->filters(ServiceVisitResource::tableFilters())
             ->headerActions([
-                CreateAction::make()->label('Catat kunjungan')->icon('heroicon-o-plus')->modalWidth('3xl'),
+                CreateAction::make()->label('Catat Kunjungan')->modalHeading('Catat Kunjungan')->icon('heroicon-o-plus')->slideOver()->modalWidth('2xl'),
             ])
             ->recordActions(ServiceVisitResource::tableActions())
             ->emptyStateHeading('Belum Ada Catatan Kunjungan');

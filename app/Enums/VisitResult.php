@@ -18,7 +18,7 @@ enum VisitResult: string implements HasLabel, HasColor
         return match ($this) {
             self::Selesai => 'Selesai',
             self::Pending => 'Pending',
-            self::FollowUp => 'Perlu follow up',
+            self::FollowUp => 'Perlu Follow Up',
         };
     }
 

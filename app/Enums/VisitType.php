@@ -19,9 +19,9 @@ enum VisitType: string implements HasLabel, HasColor
     {
         return match ($this) {
             self::Troubleshoot => 'Troubleshoot',
-            self::Maintenance => 'Maintenance / cek rutin',
-            self::Pendataan => 'Pendataan data lama',
-            self::Training => 'Training user',
+            self::Maintenance => 'Maintenance / Cek Rutin',
+            self::Pendataan => 'Pendataan Data Lama',
+            self::Training => 'Training User',
             self::Lainnya => 'Lainnya',
         };
     }
