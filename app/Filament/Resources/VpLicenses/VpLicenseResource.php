@@ -107,16 +107,22 @@ class VpLicenseResource extends Resource
             ])
             ->recordActions([
                 LicenseActions::replaceWithFinal(),
-                Action::make('openInvoice')
-                    ->label('Invoice')
-                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->color('gray')
-                    ->url(fn (VpLicense $record) => $record->installation?->invoiceItem?->invoice_id
-                        ? InvoiceResource::getUrl('view', ['record' => $record->installation->invoiceItem->invoice_id])
-                        : null),
+                \Filament\Actions\ActionGroup::make([
+                    Action::make('openInvoice')
+                        ->label('Buka Invoice')
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->visible(fn (VpLicense $record) => (bool) $record->installation?->invoiceItem?->invoice_id)
+                        ->url(fn (VpLicense $record) => $record->installation?->invoiceItem?->invoice_id
+                            ? InvoiceResource::getUrl('view', ['record' => $record->installation->invoiceItem->invoice_id])
+                            : null),
+                    Action::make('download')
+                        ->label('Download Lisensi')
+                        ->icon(Heroicon::OutlinedArrowDownTray)
+                        ->visible(fn (VpLicense $record) => filled($record->file_path))
+                        ->url(fn (VpLicense $record) => $record->download_url),
+                ]),
             ])
-            ->emptyStateHeading('Belum ada lisensi')
-            ->emptyStateDescription('Upload lisensi dari tabel Instalasi di halaman detail invoice.');
+            ->emptyStateHeading('Belum Ada Lisensi');
     }
 
     public static function getPages(): array
