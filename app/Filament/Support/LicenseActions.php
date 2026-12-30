@@ -188,6 +188,15 @@ class LicenseActions
             });
     }
 
+    public static function downloadForItem(): Action
+    {
+        return Action::make('licenseDownload')
+            ->label('Download Lisensi')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->visible(fn (InvoiceItem $record) => (bool) $record->installation?->activeLicense?->file_path)
+            ->url(fn (InvoiceItem $record) => $record->installation?->activeLicense?->download_url);
+    }
+
     public static function historyForItem(): Action
     {
         return Action::make('licenseHistory')
@@ -222,6 +231,15 @@ class LicenseActions
                 static::store($record, $data);
                 Notification::make()->title('Lisensi tersimpan.')->success()->send();
             });
+    }
+
+    public static function downloadForInstallation(): Action
+    {
+        return Action::make('licenseDownload')
+            ->label('Download Lisensi')
+            ->icon(Heroicon::OutlinedArrowDownTray)
+            ->visible(fn (Installation $record) => (bool) $record->activeLicense?->file_path)
+            ->url(fn (Installation $record) => $record->activeLicense?->download_url);
     }
 
     public static function historyForInstallation(): Action

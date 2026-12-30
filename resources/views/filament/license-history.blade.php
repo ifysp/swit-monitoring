@@ -30,7 +30,7 @@
                         <td style="padding:.5rem;">{{ $l->source_site_id ?? '-' }}</td>
                         <td style="padding:.5rem; white-space:nowrap;">{{ $l->valid_until?->format('d/m/Y') ?? '-' }}</td>
                         <td style="padding:.5rem;">
-                            <a href="{{ $l->file_url }}" target="_blank" style="color:rgb(13,148,136); text-decoration:underline;">
+                            <a href="{{ $l->download_url }}" style="color:rgb(13,148,136); text-decoration:underline;">
                                 {{ $l->original_name ?? 'Unduh' }}
                             </a>
                         </td>

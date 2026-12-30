@@ -321,6 +321,7 @@ class InstallationsRelationManager extends RelationManager
                         ->icon(Heroicon::OutlinedDocumentText)
                         ->visible(fn (Installation $record) => ! $record->is_legacy && $record->invoiceItem?->invoice_id)
                         ->url(fn (Installation $record) => InvoiceResource::getUrl('view', ['record' => $record->invoiceItem->invoice_id])),
+                    LicenseActions::downloadForInstallation(),
                     LicenseActions::historyForInstallation(),
                     ActivationActions::credentialsForInstallation()
                         ->visible(fn (Installation $record) => ! $record->isViewpoint()),

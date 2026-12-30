@@ -80,7 +80,7 @@ class VpLicenseResource extends Resource
                     ->label('File')
                     ->placeholder('Unduh')
                     ->limit(25)
-                    ->url(fn (VpLicense $record) => $record->file_url, shouldOpenInNewTab: true)
+                    ->url(fn (VpLicense $record) => $record->download_url)
                     ->color('primary')
                     ->icon(Heroicon::OutlinedArrowDownTray),
 

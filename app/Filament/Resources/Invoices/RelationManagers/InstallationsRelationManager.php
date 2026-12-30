@@ -608,6 +608,7 @@ class InstallationsRelationManager extends RelationManager
                 // Aksi tambahan di menu titik tiga (⋮)
                 ActionGroup::make([
                     ActivationActions::credentialsForItem(),
+                    LicenseActions::downloadForItem(),
                     LicenseActions::historyForItem(),
 
                 Action::make('cancelInstall')
