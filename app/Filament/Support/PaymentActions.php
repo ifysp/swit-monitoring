@@ -237,28 +237,30 @@ class PaymentActions
     public static function recordPayment(): Action
     {
         return Action::make('recordPayment')
-            ->label('Catat lunas')
+            ->label('Catat Lunas')
             ->icon(Heroicon::OutlinedBanknotes)
             ->color('success')
             ->visible(fn (PaymentTerm $record) => ! $record->isPaid())
             ->disabled(fn (PaymentTerm $record) => $record->invoice?->paymentBlockedReason() !== null)
             ->tooltip(fn (PaymentTerm $record) => $record->invoice?->paymentBlockedReason())
-            ->modalHeading(fn (PaymentTerm $record) => "Pembayaran termin {$record->term_number}")
+            ->modalHeading(fn (PaymentTerm $record) => $record->invoice?->payment_method === PaymentMethod::Cash
+                ? 'Catat Pembayaran Cash'
+                : "Catat Pembayaran Termin {$record->term_number}")
             ->modalDescription(fn (PaymentTerm $record) => Rupiah::format($record->amount)
-                . ' · jatuh tempo ' . $record->due_date?->format('d/m/Y'))
+                . ' · Jatuh Tempo ' . $record->due_date?->format('d/m/Y'))
             ->modalWidth('xl')
-            ->modalSubmitActionLabel('Simpan pembayaran')
+            ->modalSubmitActionLabel('Simpan')
             ->fillForm(fn () => ['paid_at' => now()->toDateString()])
             ->schema(fn (PaymentTerm $record) => [
                 DatePicker::make('paid_at')
-                    ->label('Tanggal bayar')
+                    ->label('Tanggal Bayar')
                     ->native(false)
                     ->displayFormat('d/m/Y')
                     ->minDate($record->invoice?->invoice_date)
                     ->maxDate(now())
                     ->required(),
                 FileUpload::make('proof_file')
-                    ->label('Bukti bayar')
+                    ->label('Bukti Bayar (PDF / Gambar)')
                     ->disk('public')
                     ->directory('bukti-bayar')
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
@@ -273,8 +275,8 @@ class PaymentActions
 
                 Notification::make()
                     ->title($invoice->isCleared()
-                        ? "Invoice {$invoice->invoice_number} CLEAR — semua termin lunas 🎉"
-                        : 'Pembayaran tersimpan. Sisa tagihan ' . Rupiah::format($invoice->outstanding_amount))
+                        ? "Invoice {$invoice->invoice_number} Clear, Semua Lunas"
+                        : 'Pembayaran Tersimpan · Sisa ' . Rupiah::format($invoice->outstanding_amount))
                     ->success()
                     ->send();
             });
@@ -283,15 +285,16 @@ class PaymentActions
     public static function cancelPayment(): Action
     {
         return Action::make('cancelPayment')
-            ->label('Batalkan pembayaran')
+            ->label('Batalkan Pembayaran')
             ->icon(Heroicon::OutlinedArrowUturnLeft)
             ->color('danger')
             ->visible(fn (PaymentTerm $record) => $record->isPaid())
             ->requiresConfirmation()
-            ->modalDescription('Status termin kembali "Belum dibayar". File bukti bayar dilepas dari termin ini.')
+            ->modalHeading('Batalkan Pembayaran')
+            ->modalDescription('Status Kembali Belum Dibayar & Bukti Bayar Dilepas.')
             ->action(function (PaymentTerm $record): void {
                 $record->update(['paid_at' => null, 'proof_file' => null, 'user_id' => null]);
-                Notification::make()->title('Pembayaran dibatalkan.')->success()->send();
+                Notification::make()->title('Pembayaran Dibatalkan')->success()->send();
             });
     }
 }

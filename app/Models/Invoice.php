@@ -109,7 +109,7 @@ class Invoice extends Model
     /** null = boleh mencatat pembayaran; string = alasan belum boleh. */
     public function paymentBlockedReason(): ?string
     {
-        return $this->isFakturDone() ? null : 'Tukar faktur belum dilakukan.';
+        return $this->isFakturDone() ? null : 'Tukar Faktur Belum Dilakukan';
     }
 
     /** Semua item Tricefy sudah diaktivasi? (true bila invoice tidak punya Tricefy) */

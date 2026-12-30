@@ -73,8 +73,8 @@ class PaymentTerm extends Model
         return match ($status) {
             'lunas' => 'Lunas',
             'terlambat' => 'Terlambat',
-            'segera' => 'Segera jatuh tempo',
-            default => 'Belum dibayar',
+            'segera' => 'Segera Jatuh Tempo',
+            default => 'Belum Dibayar',
         };
     }
 
@@ -92,15 +92,15 @@ class PaymentTerm extends Model
     public function getDueInfoAttribute(): ?string
     {
         if ($this->isPaid()) {
-            return 'dibayar ' . $this->paid_at?->format('d/m/Y');
+            return 'Dibayar ' . $this->paid_at?->format('d/m/Y');
         }
 
         $days = (int) now()->startOfDay()->diffInDays($this->due_date, false);
 
         return match (true) {
-            $days < 0 => 'lewat ' . abs($days) . ' hari',
-            $days === 0 => 'jatuh tempo hari ini',
-            default => $days . ' hari lagi',
+            $days < 0 => 'Lewat ' . abs($days) . ' Hari',
+            $days === 0 => 'Jatuh Tempo Hari Ini',
+            default => $days . ' Hari Lagi',
         };
     }
 

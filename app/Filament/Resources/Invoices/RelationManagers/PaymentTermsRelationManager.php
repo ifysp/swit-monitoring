@@ -68,7 +68,7 @@ class PaymentTermsRelationManager extends RelationManager
                     $text .= '  ⚠ Total Termin Tidak Sama Dengan Harga Final';
                 }
                 if ($invoice->isCleared()) {
-                    $text .= '  ✅ CLEAR';
+                    $text .= '  ✅ Clear';
                 }
                 if ($reason = $invoice->paymentBlockedReason()) {
                     $text .= "  🔒 {$reason}";
