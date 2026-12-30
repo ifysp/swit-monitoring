@@ -85,7 +85,7 @@ class Workstation extends Model
     {
         return collect([$this->processor, $this->ram, $this->storage_summary, $this->gpu])
             ->filter()
-            ->implode(' · ') ?: 'Spek belum diisi';
+            ->implode(' · ') ?: 'Spesifikasi Belum Diisi';
     }
 
     /** Label untuk dropdown. */

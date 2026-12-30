@@ -21,7 +21,7 @@ enum EquipmentStatus: string implements HasLabel, HasColor
             self::Aktif => 'Aktif',
             self::Cadangan => 'Cadangan',
             self::Rusak => 'Rusak',
-            self::Ditarik => 'Ditarik / tidak dipakai',
+            self::Ditarik => 'Ditarik / Tidak Dipakai',
         };
     }
 

@@ -16,8 +16,6 @@ class ManageWorkstations extends ManageRecords
 {
     protected static string $resource = WorkstationResource::class;
 
-    protected ?string $subheading = 'PC dari vendor masuk lewat "Tambah stok PC". PC milik RS ditambahkan dari form instalasi. PC stok yang dipakai/diserahkan otomatis menjadi "Diserahkan ke RS".';
-
     protected function getHeaderActions(): array
     {
         return [
@@ -35,11 +33,11 @@ class ManageWorkstations extends ManageRecords
         $service = fn (Builder $query) => $query->where('status', EquipmentStatus::Rusak->value);
 
         return [
-            'semua' => Tab::make('Semua'),
-            'stok' => Tab::make('Stok gudang')->badge($count($stock))->badgeColor('primary')->modifyQueryUsing($stock),
-            'diserahkan' => Tab::make('Diserahkan ke RS')->badge($count($handed))->modifyQueryUsing($handed),
+            'semua' => Tab::make('Semua')->badge($count(fn (Builder $query) => $query)),
+            'stok' => Tab::make('Stok Gudang')->badge($count($stock))->badgeColor('primary')->modifyQueryUsing($stock),
+            'diserahkan' => Tab::make('Diserahkan Ke RS')->badge($count($handed))->modifyQueryUsing($handed),
             'milik_rs' => Tab::make('Milik RS')->badge($count($rs))->modifyQueryUsing($rs),
-            'servis' => Tab::make('Servis / rusak')->badge($count($service))->badgeColor('danger')->modifyQueryUsing($service),
+            'servis' => Tab::make('Rusak')->badge($count($service))->badgeColor('danger')->modifyQueryUsing($service),
         ];
     }
 }

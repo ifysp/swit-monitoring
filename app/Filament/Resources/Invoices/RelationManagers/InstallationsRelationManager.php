@@ -166,7 +166,7 @@ class InstallationsRelationManager extends RelationManager
                 ->label('Serial Number (SN)')
                 ->required()
                 ->maxLength(100)
-                ->rule(\App\Filament\Support\UniqueCheck::rule(UsgUnit::class, 'serial_number', 'SN', upper: true)),
+                ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(UsgUnit::class, 'serial_number', 'SN', upper: true)),
         ];
     }
 
@@ -187,7 +187,7 @@ class InstallationsRelationManager extends RelationManager
         return [
             TextInput::make('hostname')->label('Hostname / Nama PC')->required()->maxLength(100),
             TextInput::make('serial_number')->label('Serial Number')->maxLength(100)
-                ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
+                ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
             ...WorkstationResource::specFields(),
             WorkstationResource::drivesField(withRelationship: false),
             TextInput::make('ip_address')->label('IP Address')->ip()->maxLength(45),
