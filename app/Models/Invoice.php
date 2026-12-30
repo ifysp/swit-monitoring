@@ -135,15 +135,15 @@ class Invoice extends Model
     /** null = boleh isi Berita Acara; string = alasan belum boleh. */
     public function baBlockedReason(): ?string
     {
-        return $this->isFullyInstalled() ? null : 'Semua produk harus sudah diinstal dulu.';
+        return $this->isFullyInstalled() ? null : 'Semua Produk Harus Sudah Diinstal';
     }
 
     /** null = boleh isi Tukar Faktur; string = alasan belum boleh. */
     public function fakturBlockedReason(): ?string
     {
         return match (true) {
-            ! $this->isBaDone() => 'Berita acara belum diisi.',
-            ! $this->isFullyActivated() => 'Masih ada akun Tricefy yang belum diaktivasi.',
+            ! $this->isBaDone() => 'Berita Acara Belum Diisi',
+            ! $this->isFullyActivated() => 'Masih Ada Account Tricefy Yang Belum Diaktivasi',
             default => null,
         };
     }
