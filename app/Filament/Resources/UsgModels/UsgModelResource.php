@@ -66,15 +66,10 @@ class UsgModelResource extends Resource
                     ->maxLength(150)
                     ->placeholder('contoh: Voluson E10')
                     // tidak boleh dobel untuk merk yang sama (termasuk yang terhapus)
-                    ->unique(
-                        table: 'usg_models',
-                        column: 'model',
-                        ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule, $get) => $rule->where('brand', trim((string) $get('brand'))),
-                    )
-                    ->validationMessages([
-                        'unique' => 'Model ini sudah ada untuk merk tersebut (cek juga filter "Data terhapus").',
-                    ]),
+                    ->rule(fn (?\Illuminate\Database\Eloquent\Model $record, $get) => \App\Filament\Support\UniqueCheck::rule(
+                        UsgModel::class, 'model', 'Model', $record,
+                        fn ($query) => $query->where('brand', trim((string) $get('brand'))),
+                    )),
 
                 Toggle::make('is_active')
                     ->label('Aktif')

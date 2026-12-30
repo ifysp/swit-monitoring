@@ -150,8 +150,8 @@ class WorkstationResource extends Resource
                         ->maxLength(20)
                         ->rule(fn (?Workstation $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
                             $code = static::normalizePcNo($value);
-                            if ($code && Workstation::withTrashed()->where('asset_code', $code)->whereKeyNot($record?->getKey())->exists()) {
-                                $fail("No. PC {$code} sudah dipakai.");
+                            if ($code) {
+                                \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'asset_code', 'No. PC', $record)($attribute, $code, $fail);
                             }
                         })
                         ->dehydrateStateUsing(fn ($state) => static::normalizePcNo($state))
@@ -160,8 +160,7 @@ class WorkstationResource extends Resource
                     TextInput::make('serial_number')
                         ->label('Serial number')
                         ->maxLength(100)
-                        ->unique(ignoreRecord: true)
-                        ->validationMessages(['unique' => 'SN PC ini sudah terdaftar.']),
+                        ->rule(fn (?Workstation $record) => \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', $record, upper: true)),
                     TextInput::make('ip_address')->label('IP address')->placeholder('192.168.1.10')->ip()->maxLength(45),
                     TextInput::make('remote_id')->label('AnyDesk / TeamViewer ID')->maxLength(100),
                 ]),
@@ -254,17 +253,15 @@ class WorkstationResource extends Resource
                                     ->required()
                                     ->distinct()
                                     ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
-                                        if (Workstation::withTrashed()->where('asset_code', sprintf('PC-%04d', (int) $value))->exists()) {
-                                            $fail('No. PC ' . sprintf('PC-%04d', (int) $value) . ' sudah dipakai.');
-                                        }
+                                        \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'asset_code', 'No. PC')($attribute, sprintf('PC-%04d', (int) $value), $fail);
                                     })
                                     ->validationMessages(['distinct' => 'No. PC dobel di daftar ini.']),
                                 TextInput::make('serial_number')
                                     ->label('Serial number (opsional)')
                                     ->maxLength(100)
                                     ->distinct()
-                                    ->rule(Rule::unique('workstations', 'serial_number'))
-                                    ->validationMessages(['unique' => 'SN sudah terdaftar.', 'distinct' => 'SN dobel di daftar ini.']),
+                                    ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true))
+                                    ->validationMessages(['distinct' => 'SN Dobel Di Daftar Ini.']),
                                 TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
                             ]),
                     ]),
@@ -385,8 +382,8 @@ class WorkstationResource extends Resource
                         ->modalDescription('Membuat PC baru dengan spesifikasi & data pembelian yang sama. Isi SN unit baru.')
                         ->modalWidth('md')
                         ->schema([
-                            TextInput::make('serial_number')->label('Serial number')->required()->maxLength(100)
-                                ->rule(Rule::unique('workstations', 'serial_number')),
+                            TextInput::make('serial_number')->label('Serial Number')->required()->maxLength(100)
+                                ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
                             TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
                         ])
                         ->action(function (Workstation $record, array $data): void {

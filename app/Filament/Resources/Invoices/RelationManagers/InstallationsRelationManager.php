@@ -164,8 +164,7 @@ class InstallationsRelationManager extends RelationManager
                 ->label('Serial Number (SN)')
                 ->required()
                 ->maxLength(100)
-                ->rule(Rule::unique('usg_units', 'serial_number'))
-                ->validationMessages(['unique' => 'SN Ini Sudah Terdaftar, Pilih Dari Daftar.']),
+                ->rule(\App\Filament\Support\UniqueCheck::rule(UsgUnit::class, 'serial_number', 'SN', upper: true)),
         ];
     }
 
@@ -186,7 +185,7 @@ class InstallationsRelationManager extends RelationManager
         return [
             TextInput::make('hostname')->label('Hostname / Nama PC')->required()->maxLength(100),
             TextInput::make('serial_number')->label('Serial Number')->maxLength(100)
-                ->rule(Rule::unique('workstations', 'serial_number')),
+                ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
             ...WorkstationResource::specFields(),
             WorkstationResource::drivesField(withRelationship: false),
             TextInput::make('ip_address')->label('IP Address')->ip()->maxLength(45),
@@ -283,7 +282,8 @@ class InstallationsRelationManager extends RelationManager
                         })
                         // tambah ruangan baru langsung dari sini
                         ->createOptionForm([
-                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(150),
+                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(150)
+                                ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(Room::class, 'name', 'Ruangan', scope: fn ($query) => $query->where('customer_id', $this->customerId()))),
                             TextInput::make('location')->label('Lokasi / Lantai')->maxLength(150),
                         ])
                         ->createOptionModalHeading('Tambah Ruangan')

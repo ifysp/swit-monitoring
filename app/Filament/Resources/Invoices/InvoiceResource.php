@@ -204,8 +204,7 @@ class InvoiceResource extends Resource
                         ->label('No. Invoice')
                         ->required()
                         ->maxLength(100)
-                        ->unique(ignoreRecord: true)
-                        ->validationMessages(['unique' => 'No. Invoice Ini Sudah Dipakai (Cek Juga Data Terhapus).']),
+                        ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => \App\Filament\Support\UniqueCheck::rule(\App\Models\Invoice::class, 'invoice_number', 'No. Invoice', $record, upper: true)),
 
                     DatePicker::make('invoice_date')
                         ->label('Tanggal Rilis Invoice')
