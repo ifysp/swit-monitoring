@@ -232,6 +232,24 @@ class PaymentActions
             });
     }
 
+    /** Hapus seluruh jadwal (kembali kosong) selama belum ada pembayaran. */
+    public static function clearSchedule(Closure $invoice): Action
+    {
+        return Action::make('clearSchedule')
+            ->label('Hapus Jadwal')
+            ->icon(Heroicon::OutlinedTrash)
+            ->color('danger')
+            ->outlined()
+            ->visible(fn () => $invoice()->paymentTerms()->exists() && ! $invoice()->hasPayments())
+            ->requiresConfirmation()
+            ->modalHeading('Hapus Jadwal Pembayaran')
+            ->modalDescription('Jadwal Akan Dikosongkan & Bisa Dibuat Ulang.')
+            ->action(function () use ($invoice): void {
+                $invoice()->paymentTerms()->delete();
+                Notification::make()->title('Jadwal Dihapus')->success()->send();
+            });
+    }
+
     // ================= CATAT / BATALKAN PEMBAYARAN (record = PaymentTerm) =================
 
     public static function recordPayment(): Action

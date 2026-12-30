@@ -116,6 +116,7 @@ class PaymentTermsRelationManager extends RelationManager
                     ->icon(Heroicon::OutlinedPaperClip),
             ])
             ->headerActions([
+                PaymentActions::clearSchedule(fn () => $this->getOwnerRecord()),
                 PaymentActions::schedule(fn () => $this->getOwnerRecord()),
             ])
             ->recordActions([
@@ -124,6 +125,6 @@ class PaymentTermsRelationManager extends RelationManager
                     PaymentActions::cancelPayment(),
                 ]),
             ])
-            ->emptyStateHeading('Jadwal Termin Belum Dibuat');
+            ->emptyStateHeading('Jadwal Pembayaran Belum Dibuat');
     }
 }
