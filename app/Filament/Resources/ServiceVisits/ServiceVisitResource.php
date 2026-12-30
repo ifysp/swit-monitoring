@@ -106,6 +106,19 @@ class ServiceVisitResource extends Resource
                         ->label('Teknisi')
                         ->default(fn () => Auth::user()?->name)
                         ->maxLength(100),
+                    \Filament\Forms\Components\TimePicker::make('started_at')
+                        ->label('Jam Mulai')
+                        ->seconds(false)
+                        ->live(onBlur: true),
+                    \Filament\Forms\Components\TimePicker::make('ended_at')
+                        ->label('Jam Selesai')
+                        ->seconds(false)
+                        ->rule(fn ($get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            $start = $get('started_at');
+                            if ($value && $start && substr((string) $value, 0, 5) <= substr((string) $start, 0, 5)) {
+                                $fail('Jam Selesai Harus Setelah Jam Mulai.');
+                            }
+                        }),
                     ToggleButtons::make('type')
                         ->label('Jenis Kunjungan')
                         ->options(VisitType::class)
@@ -198,6 +211,10 @@ class ServiceVisitResource extends Resource
             \Filament\Tables\Columns\Layout\Split::make([
                 \Filament\Tables\Columns\Layout\Stack::make([
                     TextColumn::make('visited_at')->date('d M Y')->weight('semibold'),
+                    TextColumn::make('time_range')
+                        ->icon(Heroicon::OutlinedClock)
+                        ->color('gray')
+                        ->size('sm'),
                     TextColumn::make('technician')
                         ->icon(Heroicon::OutlinedUser)
                         ->color('gray')
@@ -255,8 +272,8 @@ class ServiceVisitResource extends Resource
                     ->collapsible()
             )
             ->groupingSettingsHidden()
-            ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
-            ->filtersFormColumns(['default' => 1, 'sm' => 2, 'lg' => 4])
+            ->filtersFormColumns(2)
+            ->filtersFormWidth('2xl')
             ->deferFilters(false)
             ->recordClasses(fn (ServiceVisit $record) => match ($record->result) {
                 VisitResult::FollowUp => 'swit-row-followup',
