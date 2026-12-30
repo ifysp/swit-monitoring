@@ -38,6 +38,8 @@ use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
@@ -76,12 +78,12 @@ class WorkstationResource extends Resource
                 ->default(\App\Enums\DeviceType::Desktop->value)
                 ->inline()
                 ->columnSpanFull(),
-            TextInput::make('processor')->label('Processor')->placeholder('Intel Core i5-10400F')->maxLength(150),
-            TextInput::make('motherboard')->label('Motherboard')->placeholder('ASUS PRIME H510M-E')->maxLength(150),
-            TextInput::make('gpu')->label('GPU / VGA')->placeholder('Nvidia GTX 1650 4 GB')->maxLength(150),
-            TextInput::make('ram')->label('RAM')->placeholder('16 GB DDR4')->maxLength(100),
-            TextInput::make('monitor')->label('Monitor')->placeholder('LG 24" Full HD')->maxLength(150),
-            TextInput::make('os')->label('Sistem operasi')->placeholder('Windows 11 Pro 64-bit')->maxLength(100),
+            TextInput::make('processor')->label('Processor')->maxLength(150),
+            TextInput::make('motherboard')->label('Motherboard')->maxLength(150),
+            TextInput::make('gpu')->label('GPU / VGA')->maxLength(150),
+            TextInput::make('ram')->label('RAM')->maxLength(100),
+            TextInput::make('monitor')->label('Monitor')->maxLength(150),
+            TextInput::make('os')->label('Sistem Operasi')->maxLength(100),
         ];
     }
 
@@ -90,14 +92,33 @@ class WorkstationResource extends Resource
     {
         $repeater = Repeater::make('drives')
             ->label('Storage')
-            ->columns(3)
+            ->table([
+                Repeater\TableColumn::make('Drive')->width('6rem'),
+                Repeater\TableColumn::make('Kapasitas'),
+                Repeater\TableColumn::make('Jenis'),
+            ])
+            ->compact()
             ->defaultItems(1)
-            ->addActionLabel('Tambah drive')
+            ->addActionLabel('Tambah Drive')
             ->reorderable(false)
             ->columnSpanFull()
             ->schema([
-                TextInput::make('letter')->label('Drive')->placeholder('C')->default('C')->required()->maxLength(5),
-                TextInput::make('capacity')->label('Kapasitas')->placeholder('256 GB')->required()->maxLength(30),
+                TextInput::make('letter')
+                    ->label('Drive')
+                    // otomatis huruf berikutnya: C, D, E, dst.
+                    ->default(function ($get) {
+                        $used = collect($get('../../drives') ?? [])->pluck('letter')->map(fn ($letter) => strtoupper(trim((string) $letter)))->filter();
+                        foreach (range('C', 'Z') as $letter) {
+                            if (! $used->contains($letter)) {
+                                return $letter;
+                            }
+                        }
+
+                        return null;
+                    })
+                    ->required()
+                    ->maxLength(5),
+                TextInput::make('capacity')->label('Kapasitas')->required()->maxLength(30),
                 Select::make('type')->label('Jenis')->options(['SSD' => 'SSD', 'NVMe' => 'NVMe', 'HDD' => 'HDD'])->native(false),
             ]);
 
@@ -122,7 +143,7 @@ class WorkstationResource extends Resource
         return [
             // Kolom DB tetap `purchase_invoice`, ditampilkan sebagai No. Purchase Request
             TextInput::make('purchase_invoice')->label('No. Purchase Request')->maxLength(100),
-            DatePicker::make('purchase_date')->label('Tanggal beli')->native(false)->displayFormat('d/m/Y')->maxDate(now()),
+            DatePicker::make('purchase_date')->label('Tanggal Beli')->native(false)->displayFormat('d/m/Y')->maxDate(now()),
         ];
     }
 
@@ -131,7 +152,7 @@ class WorkstationResource extends Resource
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Section::make('Kepemilikan & identitas')
+            Section::make('Kepemilikan & Identitas')
                 ->columns(2)
                 ->columnSpanFull()
                 ->schema([
@@ -142,11 +163,10 @@ class WorkstationResource extends Resource
                         ->inline()
                         ->live()
                         ->required()
-                        ->helperText('PC yang dibeli SWIT dari vendor sebaiknya ditambah lewat tombol "Tambah stok PC".')
                         ->columnSpanFull(),
                     TextInput::make('asset_code')
                         ->label('No. PC')
-                        ->placeholder('Kosongkan = otomatis (PC-0001)')
+                        
                         ->maxLength(20)
                         ->rule(fn (?Workstation $record) => function (string $attribute, $value, \Closure $fail) use ($record) {
                             $code = static::normalizePcNo($value);
@@ -156,13 +176,13 @@ class WorkstationResource extends Resource
                         })
                         ->dehydrateStateUsing(fn ($state) => static::normalizePcNo($state))
                         ->visible(fn ($get) => ! static::is($get('ownership'), PcOwnership::MilikRs)),
-                    TextInput::make('hostname')->label('Hostname / nama PC')->placeholder('DESKTOP-RAD01')->maxLength(100),
+                    TextInput::make('hostname')->label('Hostname')->maxLength(100),
                     TextInput::make('serial_number')
-                        ->label('Serial number')
+                        ->label('Serial Number')
                         ->maxLength(100)
                         ->rule(fn (?Workstation $record) => \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', $record, upper: true)),
-                    TextInput::make('ip_address')->label('IP address')->placeholder('192.168.1.10')->ip()->maxLength(45),
-                    TextInput::make('remote_id')->label('AnyDesk / TeamViewer ID')->maxLength(100),
+                    TextInput::make('ip_address')->label('IP Address')->ip()->maxLength(45),
+                    TextInput::make('remote_id')->label('Remote ID (AnyDesk / TeamViewer)')->maxLength(100),
                 ]),
 
             Section::make('Spesifikasi')
@@ -180,12 +200,12 @@ class WorkstationResource extends Resource
                 ->visible(fn ($get) => ! static::is($get('ownership'), PcOwnership::MilikRs))
                 ->schema(static::purchaseFields()),
 
-            Section::make('Penyerahan ke RS')
+            Section::make('Penyerahan Ke RS')
                 ->columns(2)
                 ->columnSpanFull()
                 ->visible(fn ($get) => static::is($get('ownership'), PcOwnership::Diserahkan))
                 ->schema([
-                    DatePicker::make('handed_over_at')->label('Tanggal serah')->native(false)->displayFormat('d/m/Y'),
+                    DatePicker::make('handed_over_at')->label('Tanggal Serah')->native(false)->displayFormat('d/m/Y'),
                     Select::make('handed_over_invoice_id')
                         ->label('Invoice')
                         ->options(fn () => Invoice::query()->with('purchaseOrder.customer')->latest('invoice_date')->get()
@@ -194,7 +214,7 @@ class WorkstationResource extends Resource
                         ->searchable(),
                 ]),
 
-            Section::make('Lokasi & status')
+            Section::make('Lokasi & Status')
                 ->columns(2)
                 ->columnSpanFull()
                 ->schema([
@@ -219,29 +239,32 @@ class WorkstationResource extends Resource
     public static function addStockAction(): Action
     {
         return Action::make('addStock')
-            ->label('Tambah stok PC')
+            ->label('Tambah Stok PC')
             ->icon(Heroicon::OutlinedArchiveBoxArrowDown)
-            ->modalHeading('Tambah stok PC dari vendor')
-            ->modalDescription('Isi spesifikasi & pembelian sekali, lalu SN tiap unit. Semua unit masuk sebagai "Stok SWIT" di gudang.')
+            ->modalHeading('Tambah Stok PC')
             ->modalWidth('4xl')
-            ->modalSubmitActionLabel('Simpan stok')
+            ->modalSubmitActionLabel('Simpan')
             ->schema([
-                Section::make('Spesifikasi (sama untuk semua unit)')
+                Section::make('Spesifikasi')
                     ->columns(2)
                     ->schema([...static::specFields(), static::drivesField(withRelationship: false)]),
                 Section::make('Pembelian')
                     ->columns(2)
                     ->schema(static::purchaseFields()),
-                Section::make('Unit')
-                    ->description('Spesifikasi di atas berlaku untuk semua unit. 1 baris = 1 PC: isi No. PC (mis. 1 → PC-0001); SN & hostname opsional. Contoh: beli 3 PC → klik "Tambah unit" sampai 3 baris.')
+                Section::make('Unit PC')
                     ->schema([
                         Repeater::make('units')
                             ->hiddenLabel()
-                            ->columns(3)
+                            ->table([
+                                Repeater\TableColumn::make('No. PC')->markAsRequired()->width('9rem'),
+                                Repeater\TableColumn::make('Serial Number'),
+                                Repeater\TableColumn::make('Hostname'),
+                            ])
+                            ->compact()
                             ->defaultItems(1)
                             ->minItems(1)
                             ->maxItems(50)
-                            ->addActionLabel('Tambah unit')
+                            ->addActionLabel('Tambah Unit')
                             ->reorderable(false)
                             ->schema([
                                 TextInput::make('no_pc')
@@ -255,14 +278,14 @@ class WorkstationResource extends Resource
                                     ->rule(fn () => function (string $attribute, $value, \Closure $fail) {
                                         \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'asset_code', 'No. PC')($attribute, sprintf('PC-%04d', (int) $value), $fail);
                                     })
-                                    ->validationMessages(['distinct' => 'No. PC dobel di daftar ini.']),
+                                    ->validationMessages(['distinct' => 'No. PC Dobel Di Daftar Ini.']),
                                 TextInput::make('serial_number')
-                                    ->label('Serial number (opsional)')
+                                    ->label('Serial Number')
                                     ->maxLength(100)
                                     ->distinct()
-                                    ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true))
+                                    ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true))
                                     ->validationMessages(['distinct' => 'SN Dobel Di Daftar Ini.']),
-                                TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
+                                TextInput::make('hostname')->label('Hostname')->maxLength(100),
                             ]),
                     ]),
             ])
@@ -295,7 +318,7 @@ class WorkstationResource extends Resource
                 });
 
                 Notification::make()
-                    ->title(count($created) . ' PC masuk stok gudang')
+                    ->title(count($created) . ' PC Masuk Stok Gudang')
                     ->body(implode(', ', $created))
                     ->success()
                     ->send();
@@ -308,56 +331,72 @@ class WorkstationResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->striped()
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['room.customer', 'drives']))
+            ->recordClasses(fn (Workstation $record) => $record->status === EquipmentStatus::Rusak ? 'swit-row-followup' : null)
             ->columns([
-                TextColumn::make('asset_code')
-                    ->label('PC')
-                    ->state(fn (Workstation $record) => $record->display_name)
-                    ->fontFamily('mono')
-                    ->weight('semibold')
-                    ->searchable(['asset_code', 'hostname', 'serial_number'])
-                    ->description(fn (Workstation $record) => $record->serial_number ? "SN {$record->serial_number}" : null),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('asset_code')
+                            ->state(fn (Workstation $record) => collect([$record->asset_code, $record->hostname])->filter()->implode(' · ') ?: 'Tanpa Nama')
+                            ->fontFamily('mono')
+                            ->weight('semibold')
+                            ->searchable(['asset_code', 'hostname', 'serial_number']),
+                        TextColumn::make('serial_number')
+                            ->formatStateUsing(fn ($state) => "SN {$state}")
+                            ->fontFamily('mono')
+                            ->color('gray')
+                            ->size('sm')
+                            ->copyable()
+                            ->copyMessage('SN Disalin'),
+                        TextColumn::make('device_type')
+                            ->color('gray')
+                            ->size('sm'),
+                    ])->space(1)->grow(false)->extraAttributes(['style' => 'min-width: 12rem']),
 
-                TextColumn::make('ownership')->label('Kepemilikan')->badge()
-                    ->description(fn (Workstation $record) => collect([
-                        $record->device_type?->getLabel(),
-                        ($partner = $record->swapPartner()) ? '⇄ Ditukar ' . ($partner->asset_code ?: $partner->display_name) : null,
-                    ])->filter()->implode(' · ') ?: null),
+                    Stack::make([
+                        TextColumn::make('ownership')->badge(),
+                        TextColumn::make('swap')
+                            ->state(fn (Workstation $record) => ($partner = $record->swapPartner())
+                                ? 'Ditukar ' . ($partner->asset_code ?: $partner->display_name)
+                                : null)
+                            ->icon(Heroicon::OutlinedArrowsRightLeft)
+                            ->color('warning')
+                            ->size('sm'),
+                        TextColumn::make('status')
+                            ->badge()
+                            ->hidden(fn (?Workstation $record) => $record?->status === EquipmentStatus::Aktif),
+                    ])->space(1)->grow(false)->extraAttributes(['style' => 'min-width: 11rem']),
 
-                TextColumn::make('apps')
-                    ->label('Aplikasi Terpasang')
-                    ->state(fn (Workstation $record) => Installation::query()
-                        ->where('workstation_id', $record->getKey())
-                        ->pluck('product')
-                        ->map(fn ($product) => $product instanceof \App\Enums\Product ? $product->getLabel() : $product)
-                        ->unique()->values()->all() ?: null)
-                    ->badge()
-                    ->color('success')
-                    ->placeholder('-'),
+                    Stack::make([
+                        TextColumn::make('room.customer.name')
+                            ->weight('semibold')
+                            ->placeholder('Gudang SWIT')
+                            ->searchable(),
+                        TextColumn::make('room.name')
+                            ->icon(Heroicon::OutlinedMapPin)
+                            ->color('gray')
+                            ->size('sm'),
+                    ])->space(1)->grow(false)->extraAttributes(['style' => 'min-width: 14rem']),
 
-                TextColumn::make('spec')
-                    ->label('Spesifikasi')
-                    ->state(fn (Workstation $record) => $record->spec_summary)
-                    ->description(fn (Workstation $record) => collect([$record->motherboard, $record->monitor, $record->os])->filter()->implode(' · ') ?: null)
-                    ->wrap(),
-
-                TextColumn::make('room.customer.name')
-                    ->label('Lokasi')
-                    ->placeholder('Gudang')
-                    ->description(fn (Workstation $record) => $record->room?->name)
-                    ->wrap(),
-
-                TextColumn::make('status')->label('Status')->badge()->sortable(),
-
-                TextColumn::make('purchase_invoice')
-                    ->label('No. PR')
-                    ->searchable()
-                    ->placeholder('-')
-                    ->description(fn (Workstation $record) => $record->purchase_date?->format('d/m/Y'))
-                    ->toggleable(),
-
-                TextColumn::make('remote_id')->label('Remote ID')->copyable()->placeholder('-')->toggleable(isToggledHiddenByDefault: true),
+                    Stack::make([
+                        TextColumn::make('spec')
+                            ->state(fn (Workstation $record) => $record->spec_summary ?: null)
+                            ->size('sm')
+                            ->wrap(),
+                        TextColumn::make('spec_extra')
+                            ->state(fn (Workstation $record) => collect([$record->os, $record->purchase_invoice ? 'PR ' . $record->purchase_invoice : null])->filter()->implode(' · ') ?: null)
+                            ->color('gray')
+                            ->size('sm'),
+                        TextColumn::make('apps')
+                            ->state(fn (Workstation $record) => Installation::query()
+                                ->where('workstation_id', $record->getKey())
+                                ->pluck('product')
+                                ->map(fn ($product) => $product instanceof \App\Enums\Product ? $product->getLabel() : $product)
+                                ->unique()->values()->all() ?: null)
+                            ->badge()
+                            ->color('success'),
+                    ])->space(1),
+                ])->from('md'),
             ])
             ->filters([
                 SelectFilter::make('customer')
@@ -368,23 +407,22 @@ class WorkstationResource extends Resource
                         ? $query->whereHas('room', fn (Builder $room) => $room->where('customer_id', $data['value']))
                         : $query),
                 SelectFilter::make('status')->label('Status')->options(EquipmentStatus::class),
-                TrashedFilter::make(),
+                TrashedFilter::make()->label('Data Terhapus'),
             ])
             ->recordActions([
-                EquipmentFields::moveAction()->iconButton()->tooltip('Pindah ruangan'),
-                EquipmentFields::historyAction()->iconButton()->tooltip('Riwayat'),
                 ActionGroup::make([
+                    EquipmentFields::moveAction(),
+                    EquipmentFields::historyAction(),
                     EditAction::make()->modalWidth('4xl'),
                     Action::make('duplicate')
-                        ->label('Duplikat (PC sejenis)')
+                        ->label('Duplikat PC')
                         ->icon(Heroicon::OutlinedDocumentDuplicate)
                         ->modalHeading('Duplikat PC')
-                        ->modalDescription('Membuat PC baru dengan spesifikasi & data pembelian yang sama. Isi SN unit baru.')
                         ->modalWidth('md')
                         ->schema([
                             TextInput::make('serial_number')->label('Serial Number')->required()->maxLength(100)
-                                ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
-                            TextInput::make('hostname')->label('Hostname (opsional)')->maxLength(100),
+                                ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
+                            TextInput::make('hostname')->label('Hostname')->maxLength(100),
                         ])
                         ->action(function (Workstation $record, array $data): void {
                             $copy = $record->replicate(['asset_code', 'serial_number', 'hostname', 'ip_address', 'remote_id', 'room_id', 'handed_over_at', 'handed_over_invoice_id']);
@@ -399,7 +437,7 @@ class WorkstationResource extends Resource
                             Notification::make()->title('PC ' . $copy->display_name . ' dibuat.')->success()->send();
                         }),
                     Action::make('openInvoice')
-                        ->label('Invoice penyerahan')
+                        ->label('Invoice Penyerahan')
                         ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                         ->visible(fn (Workstation $record) => (bool) $record->handed_over_invoice_id)
                         ->url(fn (Workstation $record) => $record->handed_over_invoice_id
@@ -420,26 +458,11 @@ class WorkstationResource extends Resource
                         ->where('workstation_id', $record->getKey())
                         ->orWhere('delivered_workstation_id', $record->getKey())
                         ->exists()
-                            ? 'PC ini tercatat di data instalasi (sebagai PC tempat instal atau PC yang diserahkan).'
+                            ? 'PC Ini Tercatat Di Data Instalasi.'
                             : null),
                 ]),
             ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make()
-                        ->action(function (\Illuminate\Support\Collection $records) {
-                            $blocked = $records->filter(fn (Workstation $pc) => static::usedByInstallation($pc));
-                            $records->reject(fn (Workstation $pc) => static::usedByInstallation($pc))->each->delete();
-                            if ($blocked->isNotEmpty()) {
-                                \Filament\Notifications\Notification::make()
-                                    ->title($blocked->count() . ' PC Tidak Dihapus Karena Masih Dipakai Di Data Instalasi')
-                                    ->warning()->send();
-                            }
-                        }),
-                ]),
-            ])
-            ->emptyStateHeading('Belum ada PC')
-            ->emptyStateDescription('PC dari vendor: "Tambah stok PC". PC milik RS: ditambahkan dari form instalasi.');
+            ->emptyStateHeading('Belum Ada PC');
     }
 
     public static function getPages(): array

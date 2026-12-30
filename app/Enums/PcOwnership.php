@@ -19,8 +19,8 @@ enum PcOwnership: string implements HasLabel, HasColor, HasDescription
     {
         return match ($this) {
             self::StokSwit => 'Stok SWIT',
-            self::Diserahkan => 'Diserahkan ke RS',
-            self::MilikRs => 'Milik RS (bawaan)',
+            self::Diserahkan => 'Diserahkan Ke RS',
+            self::MilikRs => 'Milik RS',
         };
     }
 
