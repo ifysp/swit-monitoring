@@ -54,6 +54,7 @@ class UsgModelResource extends Resource
             ->components([
                 TextInput::make('brand')
                     ->label('Merk')
+                    ->placeholder('GE')
                     ->required()
                     ->maxLength(100)
                     // saran merk yang sudah pernah diinput
@@ -61,6 +62,7 @@ class UsgModelResource extends Resource
 
                 TextInput::make('model')
                     ->label('Model')
+                    ->placeholder('Voluson E10')
                     ->required()
                     ->maxLength(150)
                     // tidak boleh dobel untuk merk yang sama (termasuk yang terhapus)
