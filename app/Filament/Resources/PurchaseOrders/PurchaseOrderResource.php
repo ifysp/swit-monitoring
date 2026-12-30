@@ -80,13 +80,10 @@ class PurchaseOrderResource extends Resource
                         ->required()
                         ->maxLength(100)
                         // unik per customer
-                        ->unique(
-                            table: 'purchase_orders',
-                            column: 'po_number',
-                            ignoreRecord: true,
-                            modifyRuleUsing: fn (Unique $rule, $get) => $rule->where('customer_id', $get('customer_id')),
-                        )
-                        ->validationMessages(['unique' => 'No. PO ini sudah ada untuk customer tersebut.']),
+                        ->rule(fn (?\Illuminate\Database\Eloquent\Model $record, $get) => \App\Filament\Support\UniqueCheck::rule(
+                            \App\Models\PurchaseOrder::class, 'po_number', 'No. PO', $record,
+                            fn ($query) => $query->where('customer_id', $get('customer_id')),
+                        )),
 
                     DatePicker::make('po_date')
                         ->label('Tanggal PO')

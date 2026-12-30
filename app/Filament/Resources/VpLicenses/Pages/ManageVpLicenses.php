@@ -15,7 +15,6 @@ class ManageVpLicenses extends ManageRecords
 {
     protected static string $resource = VpLicenseResource::class;
 
-    protected ?string $subheading = 'Upload lisensi pertama dari tabel Instalasi di detail invoice. Di sini untuk memantau & mengganti lisensi sementara ke final.';
 
     protected function getHeaderActions(): array
     {

@@ -62,8 +62,7 @@ class CustomerResource extends Resource
                         ->label('Nama')
                         ->required()
                         ->maxLength(200)
-                        ->unique(ignoreRecord: true)
-                        ->validationMessages(['unique' => 'Customer Dengan Nama Ini Sudah Ada.'])
+                        ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => \App\Filament\Support\UniqueCheck::rule(\App\Models\Customer::class, 'name', 'Customer', $record))
                         ->columnSpanFull(),
 
                     Select::make('type')

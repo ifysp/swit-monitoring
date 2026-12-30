@@ -164,8 +164,7 @@ class InstallationsRelationManager extends RelationManager
                 ->label('Serial Number (SN)')
                 ->required()
                 ->maxLength(100)
-                ->rule(Rule::unique('usg_units', 'serial_number'))
-                ->validationMessages(['unique' => 'SN Ini Sudah Terdaftar, Pilih Dari Daftar.']),
+                ->rule(\App\Filament\Support\UniqueCheck::rule(UsgUnit::class, 'serial_number', 'SN', upper: true)),
         ];
     }
 
@@ -186,7 +185,7 @@ class InstallationsRelationManager extends RelationManager
         return [
             TextInput::make('hostname')->label('Hostname / Nama PC')->required()->maxLength(100),
             TextInput::make('serial_number')->label('Serial Number')->maxLength(100)
-                ->rule(Rule::unique('workstations', 'serial_number')),
+                ->rule(\App\Filament\Support\UniqueCheck::rule(Workstation::class, 'serial_number', 'SN', upper: true)),
             ...WorkstationResource::specFields(),
             WorkstationResource::drivesField(withRelationship: false),
             TextInput::make('ip_address')->label('IP Address')->ip()->maxLength(45),
@@ -283,7 +282,8 @@ class InstallationsRelationManager extends RelationManager
                         })
                         // tambah ruangan baru langsung dari sini
                         ->createOptionForm([
-                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(150),
+                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(150)
+                                ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(Room::class, 'name', 'Ruangan', scope: fn ($query) => $query->where('customer_id', $this->customerId()))),
                             TextInput::make('location')->label('Lokasi / Lantai')->maxLength(150),
                         ])
                         ->createOptionModalHeading('Tambah Ruangan')
@@ -313,10 +313,10 @@ class InstallationsRelationManager extends RelationManager
                     ToggleButtons::make('pc_source')
                         ->label('PC Yang Dipakai')
                         ->options([
-                            'ada' => 'PC Yang Sudah Ada Di Ruangan',
-                            'stok' => 'PC Baru Dari Stok SWIT',
-                            'tukar' => 'PC Milik RS, Ditukar PC SWIT',
-                            'rs' => 'PC Milik RS (Tanpa Tukar)',
+                            'ada' => 'Pakai PC Yang Sudah Terpasang',
+                            'stok' => 'PC Dari SWIT',
+                            'rs' => 'PC Milik RS',
+                            'tukar' => 'PC Milik RS + PC SWIT Diserahkan',
                         ])
                         ->default('stok')
                         ->columns(['default' => 1, 'md' => 2])
@@ -351,6 +351,16 @@ class InstallationsRelationManager extends RelationManager
                         ->createOptionForm(static::newRsPcForm())
                         ->createOptionModalHeading('Tambah PC Milik RS')
                         ->createOptionUsing(fn (array $data, $get) => static::createRsPc($data, $get('room_id'))),
+
+                    Select::make('swap_reason')
+                        ->label('Alasan RS Pakai PC Sendiri')
+                        ->options(\App\Enums\SwapReason::class)
+                        ->visible(fn ($get) => $get('pc_source') === 'tukar'),
+
+                    TextInput::make('swap_reason_note')
+                        ->label('Keterangan')
+                        ->maxLength(255)
+                        ->visible(fn ($get) => $get('pc_source') === 'tukar'),
                 ]),
 
             Section::make('Data ViewPoint 6')
@@ -369,6 +379,14 @@ class InstallationsRelationManager extends RelationManager
                         ->required($isVp)
                         ->maxLength(100),
                 ]),
+
+            Section::make('Lisensi ViewPoint')
+                ->icon(Heroicon::OutlinedDocumentCheck)
+                ->statePath('license')
+                ->columnSpanFull()
+                ->collapsible()
+                ->visible($isVp && ! $item->installation?->activeLicense)
+                ->schema(LicenseActions::form(optional: true)),
 
             Section::make('Akun Tricefy')
                 ->icon(Heroicon::OutlinedCloud)
@@ -514,7 +532,7 @@ class InstallationsRelationManager extends RelationManager
 
                         return [
                             ...$installation->only([
-                                'installed_at', 'room_id', 'usg_unit_id',
+                                'installed_at', 'room_id', 'usg_unit_id', 'swap_reason', 'swap_reason_note',
                                 'app_version', 'site_id',
                                 'account_email', 'email_password', 'tricefy_password', 'account_id',
                                 'notes',
@@ -539,6 +557,9 @@ class InstallationsRelationManager extends RelationManager
                         };
                         // PC SWIT yang diserahkan ke RS (stok berkurang). PC yang sudah ada di ruangan tidak diserahkan lagi.
                         $data['delivered_workstation_id'] = in_array($source, ['stok', 'tukar']) ? ($data['stock_pc_id'] ?? null) : null;
+                        if ($source !== 'tukar') {
+                            $data['swap_reason'] = $data['swap_reason_note'] = null;
+                        }
                         unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id'], $data['room_pc_id']);
 
                         DB::transaction(function () use ($record, $data, $invoice, $fromStock) {
@@ -557,10 +578,25 @@ class InstallationsRelationManager extends RelationManager
                                 $data['app_version'] = $data['site_id'] = null;
                             }
 
-                            Installation::updateOrCreate(
-                                ['invoice_item_id' => $record->getKey()],
-                                [...$data, 'product' => $record->product, 'is_legacy' => false],
-                            );
+                            $license = $data['license'] ?? [];
+                            unset($data['license']);
+
+                            // Termasuk instalasi yang pernah dihapus/dibatalkan → dipakai lagi (1 item invoice = 1 instalasi)
+                            $installation = Installation::withTrashed()->firstOrNew(['invoice_item_id' => $record->getKey()]);
+                            $installation->fill([...$data, 'product' => $record->product, 'is_legacy' => false]);
+                            $installation->deleted_at = null;
+                            $installation->save();
+
+                            // Lisensi ViewPoint boleh diisi langsung di form instalasi (opsional)
+                            if ($record->product === Product::Viewpoint && filled($license['file_path'] ?? null)) {
+                                LicenseActions::store($installation, [
+                                    ...$license,
+                                    'type' => $license['type'] ?? LicenseType::Final->value,
+                                    'issued_at' => $license['issued_at'] ?? $data['installed_at'],
+                                    'valid_until' => $license['valid_until'] ?? '2099-12-31',
+                                ]);
+                            }
+
                         });
 
                         Notification::make()->title('Data instalasi tersimpan.')->success()->send();
@@ -572,6 +608,7 @@ class InstallationsRelationManager extends RelationManager
                 // Aksi tambahan di menu titik tiga (⋮)
                 ActionGroup::make([
                     ActivationActions::credentialsForItem(),
+                    LicenseActions::downloadForItem(),
                     LicenseActions::historyForItem(),
 
                 Action::make('cancelInstall')

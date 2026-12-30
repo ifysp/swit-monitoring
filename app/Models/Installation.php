@@ -23,7 +23,7 @@ class Installation extends Model
 
     protected $fillable = [
         'invoice_item_id', 'product', 'is_legacy', 'legacy_reference', 'contract_years',
-        'room_id', 'usg_unit_id', 'workstation_id', 'delivered_workstation_id', 'installed_at',
+        'room_id', 'usg_unit_id', 'workstation_id', 'delivered_workstation_id', 'swap_reason', 'swap_reason_note', 'installed_at',
         'app_version', 'site_id',
         'account_email', 'email_password', 'tricefy_password', 'account_id',
         'notes',
@@ -38,6 +38,7 @@ class Installation extends Model
     protected function casts(): array
     {
         return [
+            'swap_reason' => \App\Enums\SwapReason::class,
             'installed_at' => 'date',
             'product' => Product::class,
             'is_legacy' => 'boolean',

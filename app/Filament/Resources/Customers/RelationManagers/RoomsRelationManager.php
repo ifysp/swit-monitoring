@@ -49,13 +49,10 @@ class RoomsRelationManager extends RelationManager
                     ->maxLength(150)
                     ->datalist(['Poli Obgyn', 'Poli Kebidanan', 'Radiologi', 'Poli Jantung', 'Fetomaternal', 'IGD', 'Poli Anak'])
                     // tidak boleh dobel dalam customer yang sama
-                    ->unique(
-                        table: 'rooms',
-                        column: 'name',
-                        ignoreRecord: true,
-                        modifyRuleUsing: fn (Unique $rule) => $rule->where('customer_id', $this->getOwnerRecord()->getKey()),
-                    )
-                    ->validationMessages(['unique' => 'Ruangan Dengan Nama Ini Sudah Ada Di Customer Ini.']),
+                    ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => \App\Filament\Support\UniqueCheck::rule(
+                        \App\Models\Room::class, 'name', 'Ruangan', $record,
+                        fn ($query) => $query->where('customer_id', $this->getOwnerRecord()->getKey()),
+                    )),
 
                 TextInput::make('location')
                     ->label('Lokasi / Lantai')

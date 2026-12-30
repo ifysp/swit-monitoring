@@ -19,7 +19,7 @@ class Workstation extends Model
     use SoftDeletes, HasMovements;
 
     protected $fillable = [
-        'ownership', 'asset_code', 'hostname', 'serial_number', 'ip_address', 'remote_id',
+        'ownership', 'device_type', 'asset_code', 'hostname', 'serial_number', 'ip_address', 'remote_id',
         'room_id', 'status', 'notes',
         'processor', 'motherboard', 'gpu', 'ram', 'monitor', 'os',
         'vendor', 'purchase_date', 'purchase_invoice', 'purchase_price', 'warranty_until',
@@ -29,6 +29,7 @@ class Workstation extends Model
     protected function casts(): array
     {
         return [
+            'device_type' => \App\Enums\DeviceType::class,
             'ownership' => PcOwnership::class,
             'status' => EquipmentStatus::class,
             'purchase_date' => 'date',

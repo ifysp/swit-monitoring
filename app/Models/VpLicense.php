@@ -36,6 +36,11 @@ class VpLicense extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function getDownloadUrlAttribute(): ?string
+    {
+        return $this->file_path ? route('vp-license.download', $this) : null;
+    }
+
     public function getFileUrlAttribute(): ?string
     {
         return $this->file_path ? Storage::disk('public')->url($this->file_path) : null;

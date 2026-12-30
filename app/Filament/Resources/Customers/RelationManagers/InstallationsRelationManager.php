@@ -117,7 +117,8 @@ class InstallationsRelationManager extends RelationManager
                             $set('workstation_id', null);
                         })
                         ->createOptionForm([
-                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(100),
+                            TextInput::make('name')->label('Nama Ruangan')->required()->maxLength(100)
+                                ->rule(fn () => \App\Filament\Support\UniqueCheck::rule(\App\Models\Room::class, 'name', 'Ruangan', scope: fn ($query) => $query->where('customer_id', $this->getOwnerRecord()->getKey()))),
                             TextInput::make('location')->label('Lokasi / Lantai')->maxLength(150),
                         ])
                         ->createOptionModalHeading('Tambah Ruangan')
@@ -320,6 +321,7 @@ class InstallationsRelationManager extends RelationManager
                         ->icon(Heroicon::OutlinedDocumentText)
                         ->visible(fn (Installation $record) => ! $record->is_legacy && $record->invoiceItem?->invoice_id)
                         ->url(fn (Installation $record) => InvoiceResource::getUrl('view', ['record' => $record->invoiceItem->invoice_id])),
+                    LicenseActions::downloadForInstallation(),
                     LicenseActions::historyForInstallation(),
                     ActivationActions::credentialsForInstallation()
                         ->visible(fn (Installation $record) => ! $record->isViewpoint()),

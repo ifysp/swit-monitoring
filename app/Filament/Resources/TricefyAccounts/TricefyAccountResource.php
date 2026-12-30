@@ -30,9 +30,9 @@ class TricefyAccountResource extends Resource
     protected static ?string $slug = 'tricefy-accounts';
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCloudArrowUp;
     protected static string|UnitEnum|null $navigationGroup = 'Lapangan';
-    protected static ?string $navigationLabel = 'Akun Tricefy';
+    protected static ?string $navigationLabel = 'Account Tricefy';
     protected static ?string $modelLabel = 'akun Tricefy';
-    protected static ?string $pluralModelLabel = 'Akun Tricefy';
+    protected static ?string $pluralModelLabel = 'Account Tricefy';
     protected static ?int $navigationSort = 3;
 
     public static function canCreate(): bool

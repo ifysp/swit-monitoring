@@ -67,8 +67,7 @@ class UsgUnitResource extends Resource
                     ->label('Serial number (SN)')
                     ->required()
                     ->maxLength(100)
-                    ->unique(ignoreRecord: true)
-                    ->validationMessages(['unique' => 'SN ini sudah terdaftar (cek juga Data terhapus).']),
+                    ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => \App\Filament\Support\UniqueCheck::rule(\App\Models\UsgUnit::class, 'serial_number', 'SN', $record, upper: true)),
 
                 Group::make(EquipmentFields::roomPicker())
                     ->columns(2)
