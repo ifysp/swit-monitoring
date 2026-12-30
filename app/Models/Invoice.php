@@ -88,32 +88,6 @@ class Invoice extends Model
         return (int) $this->paymentTerms()->sum('amount');
     }
 
-    /**
-     * Buat ulang jadwal termin otomatis: Cash = 1 termin, Cicilan = N termin dibagi rata
-     * (sisa pembulatan masuk termin terakhir). Tidak dilakukan bila sudah ada pembayaran.
-     */
-    public function generatePaymentTerms(int $count, ?string $firstDue = null, int $intervalMonths = 1): void
-    {
-        if ($this->hasPayments()) {
-            return;
-        }
-
-        $count = $this->payment_method === \App\Enums\PaymentMethod::Cash ? 1 : max(2, $count);
-        $firstDue ??= ($this->invoice_date ?? now())->copy()->addDays(30)->toDateString();
-        $terms = \App\Filament\Support\PaymentActions::split((int) $this->final_price, $count, $firstDue, max(1, $intervalMonths));
-
-        \Illuminate\Support\Facades\DB::transaction(function () use ($terms) {
-            $this->paymentTerms()->delete();
-            foreach (array_values($terms) as $i => $term) {
-                $this->paymentTerms()->create([
-                    'term_number' => $i + 1,
-                    'due_date' => $term['due_date'],
-                    'amount' => $term['amount'],
-                ]);
-            }
-        });
-    }
-
     public function hasPayments(): bool
     {
         return $this->paymentTerms()->whereNotNull('paid_at')->exists();
