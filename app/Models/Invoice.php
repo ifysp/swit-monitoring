@@ -273,5 +273,17 @@ class Invoice extends Model
         static::saving(function (Invoice $invoice) {
             $invoice->invoice_number = strtoupper(trim($invoice->invoice_number));
         });
+
+        // Cara bayar diganti (Cash ⇄ Cicilan) & belum ada pembayaran → jadwal lama dikosongkan, dibuat ulang di tab Penagihan
+        static::updated(function (Invoice $invoice) {
+            if ($invoice->wasChanged('payment_method') && ! $invoice->hasPayments() && $invoice->paymentTerms()->exists()) {
+                $invoice->paymentTerms()->delete();
+                \Filament\Notifications\Notification::make()
+                    ->title('Jadwal Pembayaran Dikosongkan')
+                    ->body('Cara Bayar Berubah, Atur Ulang Di Tab Penagihan.')
+                    ->warning()
+                    ->send();
+            }
+        });
     }
 }
