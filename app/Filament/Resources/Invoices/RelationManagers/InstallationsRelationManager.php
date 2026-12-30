@@ -378,45 +378,6 @@ class InstallationsRelationManager extends RelationManager
                         ->label('Site ID')
                         ->required($isVp)
                         ->maxLength(100),
-
-                    \Filament\Schemas\Components\Fieldset::make('Lisensi ViewPoint')
-                        ->statePath('license')
-                        ->columns($cols)
-                        ->columnSpanFull()
-                        ->visible($isVp && ! $item->installation?->activeLicense)
-                        ->schema([
-                            ToggleButtons::make('type')
-                                ->label('Jenis Lisensi')
-                                ->options(LicenseType::class)
-                                ->default(LicenseType::Final->value)
-                                ->inline()
-                                ->live()
-                                ->columnSpanFull(),
-                            TextInput::make('source_site_id')
-                                ->label('Site ID Asal Lisensi')
-                                ->maxLength(100)
-                                ->visible(fn ($get) => in_array($get('type'), [LicenseType::Temporary, LicenseType::Temporary->value], true))
-                                ->required(fn ($get) => in_array($get('type'), [LicenseType::Temporary, LicenseType::Temporary->value], true) && filled($get('file_path'))),
-                            \Filament\Forms\Components\FileUpload::make('file_path')
-                                ->label('File Lisensi (.lic / .zip / .txt)')
-                                ->disk('public')
-                                ->directory('vp-licenses')
-                                ->storeFileNamesIn('original_name')
-                                ->rules(['extensions:lic,zip,txt'])
-                                ->maxSize(5120)
-                                ->live()
-                                ->columnSpanFull(),
-                            DatePicker::make('issued_at')
-                                ->label('Tanggal Dipasang')
-                                ->native(false)
-                                ->displayFormat('d/m/Y')
-                                ->default(now()),
-                            DatePicker::make('valid_until')
-                                ->label('Berlaku Sampai')
-                                ->native(false)
-                                ->displayFormat('d/m/Y')
-                                ->default('2099-12-31'),
-                        ]),
                 ]),
 
             Section::make('Akun Tricefy')
@@ -609,22 +570,12 @@ class InstallationsRelationManager extends RelationManager
                                 $data['app_version'] = $data['site_id'] = null;
                             }
 
-                            $license = $data['license'] ?? [];
-                            unset($data['license']);
-
                             // Termasuk instalasi yang pernah dihapus/dibatalkan → dipakai lagi (1 item invoice = 1 instalasi)
                             $installation = Installation::withTrashed()->firstOrNew(['invoice_item_id' => $record->getKey()]);
                             $installation->fill([...$data, 'product' => $record->product, 'is_legacy' => false]);
                             $installation->deleted_at = null;
                             $installation->save();
 
-                            // Lisensi ViewPoint diisi langsung di form instalasi (opsional)
-                            if ($record->product === Product::Viewpoint && filled($license['file_path'] ?? null)) {
-                                LicenseActions::store($installation, [
-                                    ...$license,
-                                    'issued_at' => $license['issued_at'] ?? $data['installed_at'],
-                                ]);
-                            }
                         });
 
                         Notification::make()->title('Data instalasi tersimpan.')->success()->send();
