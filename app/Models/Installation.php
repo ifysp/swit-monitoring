@@ -157,7 +157,7 @@ class Installation extends Model
     public function getSourceLabelAttribute(): string
     {
         if ($this->is_legacy) {
-            return 'Data lama' . ($this->legacy_reference ? " ({$this->legacy_reference})" : '');
+            return 'Instalasi Lama' . ($this->legacy_reference ? " ({$this->legacy_reference})" : '');
         }
 
         return $this->invoiceItem?->invoice?->invoice_number ?? '-';
@@ -167,7 +167,7 @@ class Installation extends Model
     public function getSummaryAttribute(): ?string
     {
         return $this->invoiceItem?->summary
-            ?? ($this->is_legacy ? trim('Data lama ' . ($this->contract_years ? "· kontrak {$this->contract_years} th" : '')) : null);
+            ?? ($this->is_legacy && $this->contract_years ? "Kontrak {$this->contract_years} Tahun" : null);
     }
 
     /** Hanya instalasi di ruangan/customer yang masih aktif (tidak di tempat sampah). */

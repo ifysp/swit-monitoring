@@ -15,6 +15,10 @@ use App\Models\Installation;
 use App\Models\TricefyActivation;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
+use Filament\Support\Enums\Alignment;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -31,7 +35,7 @@ class TricefyAccountResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCloudArrowUp;
     protected static string|UnitEnum|null $navigationGroup = 'Lapangan';
     protected static ?string $navigationLabel = 'Account Tricefy';
-    protected static ?string $modelLabel = 'akun Tricefy';
+    protected static ?string $modelLabel = 'Account Tricefy';
     protected static ?string $pluralModelLabel = 'Account Tricefy';
     protected static ?int $navigationSort = 3;
 
@@ -51,72 +55,70 @@ class TricefyAccountResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->striped()
             ->modifyQueryUsing(fn (Builder $query) => $query
-                ->with(['room.customer', 'invoiceItem.invoice', 'activation', 'usgUnit'])
+                ->with(['room.customer', 'invoiceItem.invoice', 'activation', 'usgUnit.usgModel', 'workstation'])
                 // urut: yang paling dekat berakhir di atas, yang belum aktivasi paling atas
                 ->leftJoin('tricefy_activations', 'tricefy_activations.installation_id', '=', 'installations.id')
                 ->select('installations.*')
                 ->orderByRaw('tricefy_activations.expires_at IS NOT NULL, tricefy_activations.expires_at ASC'))
             ->columns([
-                TextColumn::make('room.customer.name')
-                    ->label('Customer')
-                    ->description(fn (Installation $record) => $record->room?->name)
-                    ->wrap(),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('room.customer.name')->weight('semibold')->searchable(),
+                        TextColumn::make('room.name')->icon(Heroicon::OutlinedMapPin)->color('gray')->size('sm'),
+                        TextColumn::make('installed_at')->date('d M Y')->icon(Heroicon::OutlinedCalendar)->color('gray')->size('sm'),
+                    ])->grow(false)->extraAttributes(['style' => 'min-width: 14rem']),
 
-                TextColumn::make('account_email')
-                    ->label('Akun')
-                    ->copyable()
-                    ->copyMessage('Email disalin')
-                    ->searchable()
-                    ->description(fn (Installation $record) => $record->account_id ? "ID {$record->account_id}" : null),
+                    Stack::make([
+                        TextColumn::make('account_email')
+                            ->icon(Heroicon::OutlinedEnvelope)
+                            ->weight('semibold')
+                            ->copyable()
+                            ->copyMessage('Email Disalin')
+                            ->placeholder('Email Belum Diisi')
+                            ->searchable(),
+                        TextColumn::make('account_id')->prefix('ID ')->color('gray')->size('sm')->searchable(),
+                        TextColumn::make('summary')->color('gray')->size('sm'),
+                    ])->grow(false)->extraAttributes(['style' => 'min-width: 16rem']),
 
-                TextColumn::make('summary')
-                    ->label('Paket')
-                    ->description(fn (Installation $record) => 'USG ' . ($record->usgUnit?->serial_number ?? '-')),
+                    Stack::make([
+                        TextColumn::make('usg')
+                            ->state(fn (Installation $record) => $record->usgUnit
+                                ? trim(($record->usgUnit->usgModel?->brand . ' ' . $record->usgUnit->usgModel?->model) . ' · SN ' . $record->usgUnit->serial_number)
+                                : null)
+                            ->icon(Heroicon::OutlinedSignal)
+                            ->size('sm'),
+                        TextColumn::make('pc')
+                            ->state(fn (Installation $record) => $record->workstation
+                                ? $record->workstation->display_name . ' · ' . $record->workstation->ownership?->getLabel()
+                                : null)
+                            ->icon(Heroicon::OutlinedComputerDesktop)
+                            ->color('gray')
+                            ->size('sm'),
+                    ])->space(1),
 
-                TextColumn::make('activation.activated_at')
-                    ->label('Aktif sejak')
-                    ->date('d/m/Y')
-                    ->placeholder('-'),
-
-                TextColumn::make('activation.expires_at')
-                    ->label('Berakhir')
-                    ->date('d/m/Y')
-                    ->placeholder('-')
-                    ->description(fn (Installation $record) => match (true) {
-                        ! $record->activation => null,
-                        $record->activation->days_left < 0 => 'lewat ' . abs($record->activation->days_left) . ' hari',
-                        default => 'sisa ' . $record->activation->days_left . ' hari',
-                    }),
-
-                TextColumn::make('tricefy_status')
-                    ->label('Status')
-                    ->formatStateUsing(fn ($state) => Installation::tricefyStatusLabel($state))
-                    ->badge()
-                    ->color(fn ($state) => Installation::tricefyStatusColor($state)),
+                    Stack::make([
+                        TextColumn::make('tricefy_status')
+                            ->formatStateUsing(fn ($state) => Installation::tricefyStatusLabel($state))
+                            ->badge()
+                            ->color(fn ($state) => Installation::tricefyStatusColor($state)),
+                        TextColumn::make('expiry')
+                            ->state(fn (Installation $record) => $record->activation?->expires_at
+                                ? 's/d ' . $record->activation->expires_at->format('d/m/Y') . ' · ' . ($record->activation->days_left < 0
+                                    ? 'Lewat ' . abs($record->activation->days_left) . ' Hari'
+                                    : 'Sisa ' . $record->activation->days_left . ' Hari')
+                                : null)
+                            ->color('gray')
+                            ->size('xs'),
+                        TextColumn::make('source')
+                            ->state(fn (Installation $record) => $record->is_legacy ? 'Instalasi Lama' : $record->invoiceItem?->invoice?->invoice_number)
+                            ->icon(Heroicon::OutlinedDocumentText)
+                            ->color('gray')
+                            ->size('xs'),
+                    ])->space(1)->grow(false)->alignment(Alignment::End)->extraAttributes(['style' => 'min-width: 11rem']),
+                ])->from('md'),
             ])
             ->filters([
-                SelectFilter::make('status')
-                    ->label('Status')
-                    ->options([
-                        'belum' => 'Belum aktivasi',
-                        'aktif' => 'Aktif',
-                        'segera' => 'Segera berakhir (≤ ' . TricefyActivation::WARNING_DAYS . ' hari)',
-                        'berakhir' => 'Berakhir',
-                    ])
-                    ->query(function (Builder $query, array $data) {
-                        $today = now()->toDateString();
-                        $warn = now()->addDays(TricefyActivation::WARNING_DAYS)->toDateString();
-
-                        return match ($data['value'] ?? null) {
-                            'belum' => $query->whereDoesntHave('activation'),
-                            'aktif' => $query->whereHas('activation', fn (Builder $a) => $a->where('expires_at', '>', $warn)),
-                            'segera' => $query->whereHas('activation', fn (Builder $a) => $a->whereBetween('expires_at', [$today, $warn])),
-                            'berakhir' => $query->whereHas('activation', fn (Builder $a) => $a->where('expires_at', '<', $today)),
-                            default => $query,
-                        };
-                    }),
                 SelectFilter::make('customer')
                     ->label('Customer')
                     ->searchable()
@@ -124,20 +126,44 @@ class TricefyAccountResource extends Resource
                     ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null)
                         ? $query->whereHas('room', fn (Builder $room) => $room->where('customer_id', $data['value']))
                         : $query),
+                SelectFilter::make('source')
+                    ->label('Sumber')
+                    ->options(['invoice' => 'Dari Invoice', 'lama' => 'Instalasi Lama'])
+                    ->query(fn (Builder $query, array $data) => match ($data['value'] ?? null) {
+                        'invoice' => $query->where('installations.is_legacy', false),
+                        'lama' => $query->where('installations.is_legacy', true),
+                        default => $query,
+                    }),
             ])
             ->recordActions([
                 ActivationActions::activateForInstallation(),
-                ActivationActions::credentialsForInstallation(),
-                Action::make('openInvoice')
-                    ->label('Invoice')
-                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->color('gray')
-                    ->url(fn (Installation $record) => $record->invoiceItem?->invoice_id
-                        ? InvoiceResource::getUrl('view', ['record' => $record->invoiceItem->invoice_id])
-                        : null),
+                ActionGroup::make([
+                    ActivationActions::credentialsForInstallation(),
+                    Action::make('openInvoice')
+                        ->label('Buka Invoice')
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->visible(fn (Installation $record) => (bool) $record->invoiceItem?->invoice_id)
+                        ->url(fn (Installation $record) => $record->invoiceItem?->invoice_id
+                            ? InvoiceResource::getUrl('view', ['record' => $record->invoiceItem->invoice_id])
+                            : null),
+                ]),
             ])
-            ->emptyStateHeading('Belum ada akun Tricefy')
-            ->emptyStateDescription('Akun Tricefy muncul di sini setelah instalasi Tricefy diisi di detail invoice.');
+            ->emptyStateHeading('Belum Ada Account Tricefy');
+    }
+
+    /** Kondisi status (dipakai tab). */
+    public static function scopeStatus(Builder $query, string $status): Builder
+    {
+        $today = now()->toDateString();
+        $warn = now()->addDays(TricefyActivation::WARNING_DAYS)->toDateString();
+
+        return match ($status) {
+            'belum' => $query->whereDoesntHave('activation'),
+            'aktif' => $query->whereHas('activation', fn (Builder $a) => $a->where('expires_at', '>', $warn)),
+            'segera' => $query->whereHas('activation', fn (Builder $a) => $a->whereBetween('expires_at', [$today, $warn])),
+            'berakhir' => $query->whereHas('activation', fn (Builder $a) => $a->where('expires_at', '<', $today)),
+            default => $query,
+        };
     }
 
     public static function getPages(): array

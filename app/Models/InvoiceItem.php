@@ -68,12 +68,12 @@ class InvoiceItem extends Model
             $plan .= ' ' . number_format($this->study_quota, 0, ',', '.');
         }
         if ($this->tricefy_plan === TricefyPlan::PerScanner && $this->scanner_quota) {
-            $plan .= ' ' . $this->scanner_quota . ' scanner';
+            $plan .= ' ' . $this->scanner_quota . ' Scanner';
         }
 
         return collect([
             $plan,
-            $this->contract_years ? "{$this->contract_years} tahun" : null,
+            $this->contract_years ? "{$this->contract_years} Tahun" : null,
         ])->filter()->implode(' · ');
     }
 }
