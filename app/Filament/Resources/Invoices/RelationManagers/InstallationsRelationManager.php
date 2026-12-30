@@ -591,7 +591,9 @@ class InstallationsRelationManager extends RelationManager
                             if ($record->product === Product::Viewpoint && filled($license['file_path'] ?? null)) {
                                 LicenseActions::store($installation, [
                                     ...$license,
+                                    'type' => $license['type'] ?? LicenseType::Final->value,
                                     'issued_at' => $license['issued_at'] ?? $data['installed_at'],
+                                    'valid_until' => $license['valid_until'] ?? '2099-12-31',
                                 ]);
                             }
 
