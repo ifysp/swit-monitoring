@@ -62,13 +62,13 @@ class PaymentActions
         return Action::make('schedule')
             ->label(fn () => match (true) {
                 $invoice()->payment_method === PaymentMethod::Cash => $invoice()->paymentTerms()->exists() ? 'Ubah Jatuh Tempo' : 'Atur Jatuh Tempo',
-                default => $invoice()->paymentTerms()->exists() ? 'Ubah Jadwal Termin' : 'Atur Jadwal Termin',
+                default => $invoice()->paymentTerms()->exists() ? 'Ubah Jadwal Cicilan' : 'Atur Jadwal Cicilan',
             })
             ->icon(Heroicon::OutlinedCalendarDays)
             ->color(fn () => $invoice()->isScheduleValid() ? 'gray' : 'primary')
             ->disabled(fn () => $invoice()->hasPayments())
             ->tooltip(fn () => $invoice()->hasPayments() ? 'Sudah Ada Pembayaran' : null)
-            ->modalHeading(fn () => $invoice()->payment_method === PaymentMethod::Cash ? 'Pembayaran Cash' : 'Jadwal Termin Cicilan')
+            ->modalHeading(fn () => $invoice()->payment_method === PaymentMethod::Cash ? 'Pembayaran Cash' : 'Jadwal Cicilan')
             ->modalDescription(fn () => 'Harga Final ' . Rupiah::format($invoice()->final_price))
             ->modalWidth(fn () => $invoice()->payment_method === PaymentMethod::Cash ? 'md' : '3xl')
             ->modalSubmitActionLabel('Simpan')
@@ -113,21 +113,21 @@ class PaymentActions
                 }
 
                 return [
-                    Section::make('Bagi Termin')
+                    Section::make('Bagi Cicilan')
                         ->columns(['default' => 1, 'md' => 3])
                         ->schema([
                             TextInput::make('split_count')
-                                ->label('Jumlah Termin')
+                                ->label('Jumlah Cicilan')
                                 ->numeric()
                                 ->minValue(2)
                                 ->maxValue(36)
                                 ->suffix('Kali'),
                             DatePicker::make('first_due')
-                                ->label('Jatuh Tempo Termin 1')
+                                ->label('Jatuh Tempo Cicilan 1')
                                 ->native(false)
                                 ->displayFormat('d/m/Y'),
                             TextInput::make('interval_months')
-                                ->label('Jarak Antar Termin')
+                                ->label('Jarak Antar Cicilan')
                                 ->numeric()
                                 ->minValue(1)
                                 ->suffix('Bulan'),
@@ -147,12 +147,12 @@ class PaymentActions
                         ]),
 
                     Repeater::make('terms')
-                        ->label('Termin')
+                        ->label('Cicilan')
                         ->columns(['default' => 1, 'md' => 2])
                         ->live()
                         ->reorderable(false)
-                        ->addActionLabel('Tambah Termin')
-                        ->itemLabel('Termin')
+                        ->addActionLabel('Tambah Cicilan')
+                        ->itemLabel('Cicilan')
                         ->itemNumbers()
                         ->minItems(2)
                         ->maxItems(36)
@@ -204,9 +204,9 @@ class PaymentActions
                 $sum = $terms->sum('amount');
 
                 $error = match (true) {
-                    $sum !== (int) $inv->final_price => 'Total Termin (' . Rupiah::format($sum) . ') Harus Sama Dengan Harga Final (' . Rupiah::format($inv->final_price) . ')',
+                    $sum !== (int) $inv->final_price => 'Total Cicilan (' . Rupiah::format($sum) . ') Harus Sama Dengan Harga Final (' . Rupiah::format($inv->final_price) . ')',
                     $isCash && $terms->count() !== 1 => 'Pembayaran Cash harus 1 termin. Ubah cara bayar invoice ke Cicilan bila lebih dari 1.',
-                    ! $isCash && $terms->count() < 2 => 'Cicilan Minimal 2 Termin',
+                    ! $isCash && $terms->count() < 2 => 'Cicilan Minimal 2 Kali',
                     $inv->hasPayments() => 'Sudah Ada Pembayaran',
                     default => null,
                 };
@@ -263,7 +263,7 @@ class PaymentActions
             ->tooltip(fn (PaymentTerm $record) => $record->invoice?->paymentBlockedReason())
             ->modalHeading(fn (PaymentTerm $record) => $record->invoice?->payment_method === PaymentMethod::Cash
                 ? 'Catat Pembayaran Cash'
-                : "Catat Pembayaran Termin {$record->term_number}")
+                : "Catat Pembayaran Cicilan {$record->term_number}")
             ->modalDescription(fn (PaymentTerm $record) => Rupiah::format($record->amount)
                 . ' · Jatuh Tempo ' . $record->due_date?->format('d/m/Y'))
             ->modalWidth('xl')

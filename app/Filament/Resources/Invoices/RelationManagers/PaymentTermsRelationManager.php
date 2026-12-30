@@ -65,7 +65,7 @@ class PaymentTermsRelationManager extends RelationManager
                     . ' · Sisa ' . Rupiah::format($invoice->outstanding_amount);
 
                 if ($invoice->paymentTerms()->exists() && ! $invoice->isScheduleValid()) {
-                    $text .= '  ⚠ Total Termin Tidak Sama Dengan Harga Final';
+                    $text .= '  ⚠ Total Cicilan Tidak Sama Dengan Harga Final';
                 }
                 if ($invoice->isCleared()) {
                     $text .= '  ✅ Clear';
@@ -78,10 +78,10 @@ class PaymentTermsRelationManager extends RelationManager
             })
             ->columns([
                 TextColumn::make('term_number')
-                    ->label(fn () => $this->getOwnerRecord()->payment_method === \App\Enums\PaymentMethod::Cash ? 'Pembayaran' : 'Termin')
+                    ->label(fn () => $this->getOwnerRecord()->payment_method === \App\Enums\PaymentMethod::Cash ? 'Pembayaran' : 'Cicilan')
                     ->formatStateUsing(fn ($state) => $this->getOwnerRecord()->payment_method === \App\Enums\PaymentMethod::Cash
                         ? 'Cash'
-                        : "Termin {$state}")
+                        : "Cicilan {$state}")
                     ->weight('semibold'),
 
                 TextColumn::make('due_date')

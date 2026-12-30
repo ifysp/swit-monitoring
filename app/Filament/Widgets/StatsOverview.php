@@ -104,12 +104,12 @@ class StatsOverview extends StatsOverviewWidget
                 ->url(InvoiceResource::getUrl()),
 
             Stat::make('Pembayaran Diterima Bulan Ini', Rupiah::format($paidMonth))
-                ->description('Termin Yang Dicatat Lunas')
+                ->description('Pembayaran Yang Dicatat Lunas')
                 ->descriptionIcon(Heroicon::OutlinedBanknotes)
                 ->color('success'),
 
             Stat::make('Sisa Piutang', Rupiah::format($receivable))
-                ->description($overdueCount ? "{$overdueCount} Termin Terlambat" : 'Tidak Ada Termin Terlambat')
+                ->description($overdueCount ? "{$overdueCount} Pembayaran Terlambat" : 'Tidak Ada Pembayaran Terlambat')
                 ->descriptionIcon($overdueCount ? Heroicon::OutlinedExclamationCircle : Heroicon::OutlinedCheckCircle)
                 ->color($overdueCount ? 'danger' : 'gray')
                 ->url(PaymentTermResource::getUrl()),

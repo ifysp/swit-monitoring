@@ -168,7 +168,7 @@ class Reports extends Page
                     ->icon(Heroicon::OutlinedReceiptPercent)
                     ->action(fn () => $this->exportInvoices()),
                 Action::make('exportTerms')
-                    ->label('Penagihan / termin (periode ini)')
+                    ->label('Penagihan (Periode Ini)')
                     ->icon(Heroicon::OutlinedBanknotes)
                     ->action(fn () => $this->exportTerms()),
                 Action::make('exportAssets')
@@ -224,7 +224,7 @@ class Reports extends Page
         $rows = $this->terms()->map(fn (PaymentTerm $t) => [
             $t->invoice?->invoice_number,
             $t->invoice?->purchaseOrder?->customer?->name,
-            $t->term_number,
+            $t->label,
             $t->due_date,
             (int) $t->amount,
             PaymentTerm::statusLabel($t->status),
@@ -233,7 +233,7 @@ class Reports extends Page
         ]);
 
         return ExcelExport::download('laporan-penagihan', [
-            'No. invoice', 'Customer', 'Termin', 'Jatuh tempo', 'Nominal', 'Status', 'Tanggal bayar', 'Catatan',
+            'No. Invoice', 'Customer', 'Pembayaran', 'Jatuh Tempo', 'Nominal', 'Status', 'Tanggal Bayar', 'Catatan',
         ], $rows, 'Laporan penagihan (jatuh tempo ' . $this->periodLabel() . ')');
     }
 

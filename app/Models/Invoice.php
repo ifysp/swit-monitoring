@@ -212,7 +212,7 @@ class Invoice extends Model
                 'label' => 'Pembayaran',
                 'done' => $paidCount > 0,
                 'date' => (clone $paid)->min('paid_at'),
-                'note' => $termCount ? "{$paidCount}/{$termCount} termin" : 'Jadwal belum dibuat',
+                'note' => $termCount ? "{$paidCount}/{$termCount} Lunas" : 'Jadwal Belum Dibuat',
             ],
             [
                 'key' => 'clear',
@@ -249,9 +249,9 @@ class Invoice extends Model
             'ba' => 'Klik tombol "Berita acara" di kanan atas.',
             'faktur' => $this->fakturBlockedReason() ?? 'Klik tombol "Tukar faktur" di kanan atas.',
             'pembayaran' => $this->isScheduleValid()
-                ? 'Catat pembayaran termin di tab Penagihan.'
-                : 'Atur jadwal termin di tab Penagihan, lalu catat pembayaran.',
-            'clear' => 'Sisa tagihan ' . Rupiah::format($this->outstanding_amount) . ' — catat pembayaran termin berikutnya di tab Penagihan.',
+                ? 'Catat Pembayaran Di Tab Penagihan'
+                : 'Atur Jadwal Di Tab Penagihan',
+            'clear' => 'Sisa Tagihan ' . Rupiah::format($this->outstanding_amount),
             default => 'Semua tahap selesai. 🎉',
         };
     }

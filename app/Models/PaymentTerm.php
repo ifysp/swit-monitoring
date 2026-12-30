@@ -68,6 +68,12 @@ class PaymentTerm extends Model
         };
     }
 
+    /** Nama pembayaran untuk tampilan: "Cash" atau "Cicilan 2". */
+    public function getLabelAttribute(): string
+    {
+        return $this->invoice?->payment_method === \App\Enums\PaymentMethod::Cash ? 'Cash' : "Cicilan {$this->term_number}";
+    }
+
     public static function statusLabel(?string $status): string
     {
         return match ($status) {

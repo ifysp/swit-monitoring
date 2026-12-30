@@ -34,7 +34,7 @@ class DueTermsTable extends TableWidget
             ->columns([
                 TextColumn::make('invoice.purchaseOrder.customer.name')
                     ->label('Customer')
-                    ->description(fn (PaymentTerm $record) => $record->invoice?->invoice_number . ' · termin ' . $record->term_number)
+                    ->description(fn (PaymentTerm $record) => $record->invoice?->invoice_number . ' · ' . $record->label)
                     ->wrap(),
                 TextColumn::make('amount')
                     ->label('Nominal')
