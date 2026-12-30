@@ -103,7 +103,21 @@ class WorkstationResource extends Resource
             ->reorderable(false)
             ->columnSpanFull()
             ->schema([
-                TextInput::make('letter')->label('Drive')->default('C')->required()->maxLength(5),
+                TextInput::make('letter')
+                    ->label('Drive')
+                    // otomatis huruf berikutnya: C, D, E, dst.
+                    ->default(function ($get) {
+                        $used = collect($get('../../drives') ?? [])->pluck('letter')->map(fn ($letter) => strtoupper(trim((string) $letter)))->filter();
+                        foreach (range('C', 'Z') as $letter) {
+                            if (! $used->contains($letter)) {
+                                return $letter;
+                            }
+                        }
+
+                        return null;
+                    })
+                    ->required()
+                    ->maxLength(5),
                 TextInput::make('capacity')->label('Kapasitas')->required()->maxLength(30),
                 Select::make('type')->label('Jenis')->options(['SSD' => 'SSD', 'NVMe' => 'NVMe', 'HDD' => 'HDD'])->native(false),
             ]);
