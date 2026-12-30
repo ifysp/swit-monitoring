@@ -25,6 +25,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -90,38 +92,65 @@ class UsgUnitResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
-            ->striped()
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['usgModel', 'room.customer']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['usgModel', 'room.customer', 'installations.workstation']))
             ->columns([
-                TextColumn::make('serial_number')
-                    ->label('SN')
-                    ->fontFamily('mono')
-                    ->weight('semibold')
-                    ->copyable()
-                    ->copyMessage('SN disalin')
-                    ->searchable()
-                    ->sortable(),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('usgModel.full_name')->weight('semibold'),
+                        TextColumn::make('serial_number')
+                            ->fontFamily('mono')
+                            ->badge()
+                            ->color('gray')
+                            ->copyable()
+                            ->copyMessage('SN Disalin')
+                            ->searchable(),
+                    ])->space(1)->grow(false)->extraAttributes(['style' => 'min-width: 14rem']),
 
-                TextColumn::make('usgModel.model')
-                    ->label('Model')
-                    ->description(fn (UsgUnit $r) => $r->usgModel?->brand),
+                    Stack::make([
+                        TextColumn::make('room.customer.name')
+                            ->weight('semibold')
+                            ->placeholder('Belum Ditempatkan')
+                            ->searchable(),
+                        TextColumn::make('room.name')
+                            ->icon(Heroicon::OutlinedMapPin)
+                            ->color('gray')
+                            ->size('sm')
+                            ->placeholder('Gudang'),
+                    ])->grow(false)->extraAttributes(['style' => 'min-width: 15rem']),
 
-                TextColumn::make('room.customer.name')
-                    ->label('Customer')
-                    ->placeholder('Gudang / belum ditempatkan')
-                    ->wrap(),
+                    Stack::make([
+                        TextColumn::make('apps')
+                            ->state(fn (UsgUnit $record) => $record->installations->map(fn ($i) => $i->product?->getLabel())->filter()->unique()->values()->all() ?: null)
+                            ->badge()
+                            ->color('info')
+                            ->placeholder('Belum Terpasang Aplikasi'),
+                        TextColumn::make('pc')
+                            ->state(function (UsgUnit $record) {
+                                $pc = $record->installations->first(fn ($i) => $i->workstation)?->workstation;
 
-                TextColumn::make('room.name')
-                    ->label('Ruangan')
-                    ->placeholder('-'),
+                                return $pc ? $pc->display_name . ' · ' . $pc->ownership?->getLabel() : null;
+                            })
+                            ->icon(Heroicon::OutlinedComputerDesktop)
+                            ->color('gray')
+                            ->size('sm'),
+                    ])->space(1),
 
-                TextColumn::make('status')->label('Status')->badge()->sortable(),
+                    Stack::make([
+                        TextColumn::make('status')->badge(),
+                        TextColumn::make('since')
+                            ->state(function (UsgUnit $record) {
+                                $installed = $record->installations->min('installed_at');
 
-                TextColumn::make('updated_at')
-                    ->label('Diubah')
-                    ->since()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                                return $installed
+                                    ? 'Dipasang ' . \Illuminate\Support\Carbon::parse($installed)->locale('id')->translatedFormat('d M Y')
+                                    : 'Didata ' . $record->created_at?->locale('id')->translatedFormat('d M Y');
+                            })
+                            ->color('gray')
+                            ->size('xs'),
+                    ])->space(1)->grow(false)->alignment(\Filament\Support\Enums\Alignment::End)->extraAttributes(['style' => 'min-width: 9rem']),
+                ])->from('md'),
             ])
+            ->recordClasses(fn (UsgUnit $record) => $record->room_id ? null : 'swit-row-pending')
             ->filters([
                 SelectFilter::make('customer')
                     ->label('Customer')
@@ -138,12 +167,12 @@ class UsgUnitResource extends Resource
                 TernaryFilter::make('room_id')
                     ->label('Penempatan')
                     ->nullable()
-                    ->trueLabel('Sudah di ruangan')
-                    ->falseLabel('Di gudang'),
+                    ->trueLabel('Sudah Di Ruangan')
+                    ->falseLabel('Di Gudang'),
                 TrashedFilter::make(),
             ])
             ->recordActions([
-                EquipmentFields::moveAction()->iconButton()->tooltip('Pindah ruangan'),
+                EquipmentFields::moveAction()->iconButton()->tooltip('Pindah Ruangan'),
                 EquipmentFields::historyAction()->iconButton()->tooltip('Riwayat'),
                 ActionGroup::make([
                     EditAction::make(),
@@ -156,8 +185,7 @@ class UsgUnitResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada alat USG')
-            ->emptyStateDescription('USG tercatat saat instalasi: invoice → Isi instalasi → Alat USG → ikon +.');
+            ->emptyStateHeading('Belum Ada Alat USG');
     }
 
     public static function getPages(): array
