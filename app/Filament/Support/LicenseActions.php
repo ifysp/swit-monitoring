@@ -54,6 +54,27 @@ class LicenseActions
                     ->rules(['extensions:lic,zip,txt'])
                     ->maxSize(5120)
                     ->live()
+                    // Isi otomatis dari isi file .lic begitu file dipilih
+                    ->afterStateUpdated(function ($state, $set, $get) use ($optional) {
+                        $file = collect(is_array($state) ? $state : [$state])->first();
+                        if (! $file instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
+                            return;
+                        }
+                        $info = static::parseLicense((string) @file_get_contents($file->getRealPath()));
+                        if ($info['start'] ?? null) {
+                            $set('issued_at', $info['start']);
+                        }
+                        if ($info['expiry'] ?? null) {
+                            $set('valid_until', $info['expiry']);
+                        }
+                        if (($info['site_id'] ?? null) && static::isTemporary($get('type'))) {
+                            $set('source_site_id', $info['site_id']);
+                        }
+                        // Form instalasi: Site ID kosong → diisi dari file
+                        if ($optional && ($info['site_id'] ?? null) && blank($get('../site_id'))) {
+                            $set('../site_id', $info['site_id']);
+                        }
+                    })
                     ->required(! $optional)
                     ->columnSpanFull(),
 
@@ -82,7 +103,17 @@ class LicenseActions
             if (! $path || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
                 return [];
             }
-            $xml = @simplexml_load_string(\Illuminate\Support\Facades\Storage::disk('public')->get($path), options: LIBXML_NONET);
+            return static::parseLicense((string) \Illuminate\Support\Facades\Storage::disk('public')->get($path));
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
+    /** Isi file lisensi ViewPoint (XML <VPLicense>) → Site ID, tanggal mulai & berakhir. */
+    public static function parseLicense(string $content): array
+    {
+        try {
+            $xml = @simplexml_load_string($content, options: LIBXML_NONET);
             if (! $xml || $xml->getName() !== 'VPLicense') {
                 return [];
             }
