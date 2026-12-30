@@ -210,8 +210,7 @@ class ServiceVisitResource extends Resource
                     TextColumn::make('room.name')
                         ->icon(Heroicon::OutlinedMapPin)
                         ->color('gray')
-                        ->size('sm')
-                        ->placeholder('-'),
+                        ->size('sm'),
                 ])))->grow(false)->extraAttributes(['style' => 'min-width: 13rem']),
 
                 \Filament\Tables\Columns\Layout\Stack::make([
@@ -226,7 +225,6 @@ class ServiceVisitResource extends Resource
                         ->color('gray')
                         ->size('sm')
                         ->icon(Heroicon::OutlinedWrenchScrewdriver)
-                        ->placeholder('-')
                         ->searchable(),
                     TextColumn::make('attachments')
                         ->state(fn (ServiceVisit $record) => count($record->attachments ?? []) ?: null)
@@ -242,6 +240,26 @@ class ServiceVisitResource extends Resource
                 ])->space(1)->grow(false)->alignment(\Filament\Support\Enums\Alignment::End)->extraAttributes(['style' => 'min-width: 10rem']),
             ])->from('md'),
         ];
+    }
+
+    /** Dikelompokkan per bulan + garis penanda kunjungan yang belum selesai (dipakai menu & tab Customer). */
+    public static function decorateTable(Table $table): Table
+    {
+        return $table
+            ->defaultGroup(
+                \Filament\Tables\Grouping\Group::make('visited_at')
+                    ->getKeyFromRecordUsing(fn (ServiceVisit $record) => $record->visited_at?->format('Y-m'))
+                    ->getTitleFromRecordUsing(fn (ServiceVisit $record) => $record->visited_at?->locale('id')->translatedFormat('F Y'))
+                    ->orderQueryUsing(fn (Builder $query, string $direction) => $query->orderBy('visited_at', 'desc'))
+                    ->titlePrefixedWithLabel(false)
+                    ->collapsible()
+            )
+            ->groupingSettingsHidden()
+            ->recordClasses(fn (ServiceVisit $record) => match ($record->result) {
+                VisitResult::FollowUp => 'swit-row-followup',
+                VisitResult::Pending => 'swit-row-pending',
+                default => null,
+            });
     }
 
     public static function tableFilters(): array
@@ -268,7 +286,7 @@ class ServiceVisitResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table
+        return static::decorateTable($table)
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['customer', 'room'])->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]))
             ->defaultSort('visited_at', 'desc')
             ->columns(static::tableColumns())
