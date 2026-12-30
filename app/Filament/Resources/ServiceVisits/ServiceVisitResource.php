@@ -249,6 +249,7 @@ class ServiceVisitResource extends Resource
         return [
             SelectFilter::make('type')->label('Jenis')->options(VisitType::class),
             SelectFilter::make('result')->label('Status')->options(VisitResult::class),
+            \Filament\Tables\Filters\TrashedFilter::make(),
         ];
     }
 
@@ -259,6 +260,8 @@ class ServiceVisitResource extends Resource
             ActionGroup::make([
                 EditAction::make()->slideOver()->modalWidth('2xl')->modalHeading('Ubah Catatan Kunjungan'),
                 DeleteAction::make(),
+                \Filament\Actions\RestoreAction::make(),
+                \Filament\Actions\ForceDeleteAction::make()->label('Hapus Permanen'),
             ]),
         ];
     }
@@ -266,7 +269,7 @@ class ServiceVisitResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['customer', 'room']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['customer', 'room'])->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]))
             ->defaultSort('visited_at', 'desc')
             ->columns(static::tableColumns())
             ->filters([
