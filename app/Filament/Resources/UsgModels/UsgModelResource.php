@@ -56,7 +56,6 @@ class UsgModelResource extends Resource
                     ->label('Merk')
                     ->required()
                     ->maxLength(100)
-                    ->placeholder('contoh: GE')
                     // saran merk yang sudah pernah diinput
                     ->datalist(fn () => UsgModel::query()->distinct()->orderBy('brand')->pluck('brand')->all()),
 
@@ -64,7 +63,6 @@ class UsgModelResource extends Resource
                     ->label('Model')
                     ->required()
                     ->maxLength(150)
-                    ->placeholder('contoh: Voluson E10')
                     // tidak boleh dobel untuk merk yang sama (termasuk yang terhapus)
                     ->rule(fn (?\Illuminate\Database\Eloquent\Model $record, $get) => \App\Filament\Support\UniqueCheck::rule(
                         UsgModel::class, 'model', 'Model', $record,
@@ -73,7 +71,6 @@ class UsgModelResource extends Resource
 
                 Toggle::make('is_active')
                     ->label('Aktif')
-                    ->helperText('Matikan untuk menyembunyikan dari pilihan form instalasi.')
                     ->default(true)
                     ->columnSpanFull(),
 
