@@ -38,6 +38,16 @@ class CreateInvoice extends CreateRecord
         $this->data['items'] = InvoiceResource::itemsFromPurchaseOrder($po);
     }
 
+    /** Jadwal termin langsung dibuat sesuai cara bayar. */
+    protected function afterCreate(): void
+    {
+        $this->getRecord()->generatePaymentTerms(
+            (int) ($this->data['term_count'] ?? 2),
+            $this->data['first_due'] ?? null,
+            (int) ($this->data['interval_months'] ?? 1),
+        );
+    }
+
     protected function getRedirectUrl(): string
     {
         return static::getResource()::getUrl('view', ['record' => $this->getRecord()]);
