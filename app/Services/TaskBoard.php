@@ -80,9 +80,9 @@ class TaskBoard
                 $days = (int) $today->diffInDays($term->due_date->copy()->startOfDay(), false);
                 $invoice = $term->invoice;
                 $title = match (true) {
-                    $days < 0 => "Termin {$term->term_number} Terlambat " . abs($days) . ' Hari · ' . Rupiah::format($term->amount),
-                    $days === 0 => "Termin {$term->term_number} Jatuh Tempo Hari Ini · " . Rupiah::format($term->amount),
-                    default => "Termin {$term->term_number} Jatuh Tempo {$days} Hari Lagi · " . Rupiah::format($term->amount),
+                    $days < 0 => "{$term->label} Terlambat " . abs($days) . ' Hari · ' . Rupiah::format($term->amount),
+                    $days === 0 => "{$term->label} Jatuh Tempo Hari Ini · " . Rupiah::format($term->amount),
+                    default => "{$term->label} Jatuh Tempo {$days} Hari Lagi · " . Rupiah::format($term->amount),
                 };
 
                 return $this->item(

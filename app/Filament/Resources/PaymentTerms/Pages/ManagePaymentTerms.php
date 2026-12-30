@@ -14,7 +14,6 @@ class ManagePaymentTerms extends ManageRecords
 {
     protected static string $resource = PaymentTermResource::class;
 
-    protected ?string $subheading = 'Semua termin penagihan. Jadwal termin diatur dari detail invoice.';
 
     protected function getHeaderActions(): array
     {
@@ -28,14 +27,14 @@ class ManagePaymentTerms extends ManageRecords
         $in30 = now()->addDays(30)->toDateString();
 
         return [
-            'belum' => Tab::make('Belum dibayar')
+            'belum' => Tab::make('Belum Dibayar')
                 ->badge($base()->unpaid()->count())
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('paid_at')),
             'terlambat' => Tab::make('Terlambat')
                 ->badge($base()->overdue()->count())
                 ->badgeColor('danger')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('paid_at')->whereDate('due_date', '<', $today)),
-            '30hari' => Tab::make('30 hari ke depan')
+            '30hari' => Tab::make('30 Hari Ke Depan')
                 ->badge($base()->unpaid()->whereBetween('due_date', [$today, $in30])->count())
                 ->badgeColor('warning')
                 ->modifyQueryUsing(fn (Builder $query) => $query->whereNull('paid_at')->whereBetween('due_date', [$today, $in30])),

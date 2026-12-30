@@ -34,7 +34,7 @@ class PaymentTermResource extends Resource
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBanknotes;
     protected static string|UnitEnum|null $navigationGroup = 'Keuangan';
     protected static ?string $navigationLabel = 'Penagihan';
-    protected static ?string $modelLabel = 'termin';
+    protected static ?string $modelLabel = 'Pembayaran';
     protected static ?string $pluralModelLabel = 'Penagihan';
     protected static ?int $navigationSort = 1;
 
@@ -65,11 +65,12 @@ class PaymentTermResource extends Resource
                     ->url(fn (PaymentTerm $record) => InvoiceResource::getUrl('view', ['record' => $record->invoice_id])),
 
                 TextColumn::make('term_number')
-                    ->label('Termin')
-                    ->formatStateUsing(fn ($state, PaymentTerm $record) => "{$state} / " . $record->invoice?->paymentTerms()->count()),
+                    ->label('Pembayaran')
+                    ->formatStateUsing(fn ($state, PaymentTerm $record) => $record->label
+                        . ($record->invoice?->payment_method === \App\Enums\PaymentMethod::Cash ? '' : ' / ' . $record->invoice?->paymentTerms()->count())),
 
                 TextColumn::make('due_date')
-                    ->label('Jatuh tempo')
+                    ->label('Jatuh Tempo')
                     ->date('d/m/Y')
                     ->sortable()
                     ->description(fn (PaymentTerm $record) => $record->due_info),
@@ -103,7 +104,7 @@ class PaymentTermResource extends Resource
                         ? $query->whereHas('invoice.purchaseOrder', fn (Builder $po) => $po->where('customer_id', $data['value']))
                         : $query),
                 Filter::make('due_date')
-                    ->label('Jatuh tempo')
+                    ->label('Jatuh Tempo')
                     ->schema([
                         DatePicker::make('from')->label('Dari')->native(false)->displayFormat('d/m/Y'),
                         DatePicker::make('until')->label('Sampai')->native(false)->displayFormat('d/m/Y'),
@@ -116,14 +117,13 @@ class PaymentTermResource extends Resource
                 PaymentActions::recordPayment(),
                 ActionGroup::make([
                     Action::make('openInvoice')
-                        ->label('Buka invoice')
+                        ->label('Buka Invoice')
                         ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                         ->url(fn (PaymentTerm $record) => InvoiceResource::getUrl('view', ['record' => $record->invoice_id])),
                     PaymentActions::cancelPayment(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada termin')
-            ->emptyStateDescription('Jadwal termin dibuat di bagian Penagihan pada detail invoice.');
+            ->emptyStateHeading('Belum Ada Pembayaran');
     }
 
     public static function getPages(): array
@@ -148,6 +148,6 @@ class PaymentTermResource extends Resource
 
     public static function getNavigationBadgeTooltip(): ?string
     {
-        return 'Termin Terlambat Bayar';
+        return 'Pembayaran Terlambat';
     }
 }

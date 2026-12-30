@@ -65,7 +65,7 @@ class ReminderCollector
                 $days = $this->daysUntil($term->due_date);
                 $invoice = $term->invoice;
                 $who = $invoice?->purchaseOrder?->customer?->name;
-                $what = "{$invoice?->invoice_number} termin {$term->term_number} · " . Rupiah::format($term->amount);
+                $what = "{$invoice?->invoice_number} {$term->label} · " . Rupiah::format($term->amount);
 
                 if ($days >= 0 && in_array($days, $before, true)) {
                     return [

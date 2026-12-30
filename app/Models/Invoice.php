@@ -109,7 +109,7 @@ class Invoice extends Model
     /** null = boleh mencatat pembayaran; string = alasan belum boleh. */
     public function paymentBlockedReason(): ?string
     {
-        return $this->isFakturDone() ? null : 'Tukar faktur belum dilakukan.';
+        return $this->isFakturDone() ? null : 'Tukar Faktur Belum Dilakukan';
     }
 
     /** Semua item Tricefy sudah diaktivasi? (true bila invoice tidak punya Tricefy) */
@@ -212,7 +212,7 @@ class Invoice extends Model
                 'label' => 'Pembayaran',
                 'done' => $paidCount > 0,
                 'date' => (clone $paid)->min('paid_at'),
-                'note' => $termCount ? "{$paidCount}/{$termCount} termin" : 'Jadwal belum dibuat',
+                'note' => $termCount ? "{$paidCount}/{$termCount} Lunas" : 'Jadwal Belum Dibuat',
             ],
             [
                 'key' => 'clear',
@@ -249,9 +249,9 @@ class Invoice extends Model
             'ba' => 'Klik tombol "Berita acara" di kanan atas.',
             'faktur' => $this->fakturBlockedReason() ?? 'Klik tombol "Tukar faktur" di kanan atas.',
             'pembayaran' => $this->isScheduleValid()
-                ? 'Catat pembayaran termin di tab Penagihan.'
-                : 'Atur jadwal termin di tab Penagihan, lalu catat pembayaran.',
-            'clear' => 'Sisa tagihan ' . Rupiah::format($this->outstanding_amount) . ' — catat pembayaran termin berikutnya di tab Penagihan.',
+                ? 'Catat Pembayaran Di Tab Penagihan'
+                : 'Atur Jadwal Di Tab Penagihan',
+            'clear' => 'Sisa Tagihan ' . Rupiah::format($this->outstanding_amount),
             default => 'Semua tahap selesai. 🎉',
         };
     }
@@ -272,6 +272,18 @@ class Invoice extends Model
     {
         static::saving(function (Invoice $invoice) {
             $invoice->invoice_number = strtoupper(trim($invoice->invoice_number));
+        });
+
+        // Cara bayar diganti (Cash ⇄ Cicilan) & belum ada pembayaran → jadwal lama dikosongkan, dibuat ulang di tab Penagihan
+        static::updated(function (Invoice $invoice) {
+            if ($invoice->wasChanged('payment_method') && ! $invoice->hasPayments() && $invoice->paymentTerms()->exists()) {
+                $invoice->paymentTerms()->delete();
+                \Filament\Notifications\Notification::make()
+                    ->title('Jadwal Pembayaran Dikosongkan')
+                    ->body('Cara Bayar Berubah, Atur Ulang Di Tab Penagihan.')
+                    ->warning()
+                    ->send();
+            }
         });
     }
 }

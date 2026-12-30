@@ -60,30 +60,32 @@ class PaymentTermsRelationManager extends RelationManager
             ->description(function (): string {
                 $invoice = $this->getOwnerRecord();
 
-                $text = 'Harga final ' . Rupiah::format($invoice->final_price)
+                $text = 'Harga Final ' . Rupiah::format($invoice->final_price)
                     . ' · Terbayar ' . Rupiah::format($invoice->paid_amount)
                     . ' · Sisa ' . Rupiah::format($invoice->outstanding_amount);
 
                 if ($invoice->paymentTerms()->exists() && ! $invoice->isScheduleValid()) {
-                    $text .= '  ⚠ Total termin tidak sama dengan harga final — ubah jadwal.';
+                    $text .= '  ⚠ Total Cicilan Tidak Sama Dengan Harga Final';
                 }
                 if ($invoice->isCleared()) {
-                    $text .= '  ✅ CLEAR';
+                    $text .= '  ✅ Clear';
                 }
                 if ($reason = $invoice->paymentBlockedReason()) {
-                    $text .= "  🔒 Pembayaran belum bisa dicatat: {$reason}";
+                    $text .= "  🔒 {$reason}";
                 }
 
                 return $text;
             })
             ->columns([
                 TextColumn::make('term_number')
-                    ->label('Termin')
-                    ->formatStateUsing(fn ($state) => "Termin {$state}")
+                    ->label(fn () => $this->getOwnerRecord()->payment_method === \App\Enums\PaymentMethod::Cash ? 'Pembayaran' : 'Cicilan')
+                    ->formatStateUsing(fn ($state) => $this->getOwnerRecord()->payment_method === \App\Enums\PaymentMethod::Cash
+                        ? 'Cash'
+                        : "Cicilan {$state}")
                     ->weight('semibold'),
 
                 TextColumn::make('due_date')
-                    ->label('Jatuh tempo')
+                    ->label('Jatuh Tempo')
                     ->date('d/m/Y')
                     ->description(fn (PaymentTerm $record) => $record->isPaid() ? null : $record->due_info),
 
@@ -114,6 +116,7 @@ class PaymentTermsRelationManager extends RelationManager
                     ->icon(Heroicon::OutlinedPaperClip),
             ])
             ->headerActions([
+                PaymentActions::clearSchedule(fn () => $this->getOwnerRecord()),
                 PaymentActions::schedule(fn () => $this->getOwnerRecord()),
             ])
             ->recordActions([
@@ -122,6 +125,6 @@ class PaymentTermsRelationManager extends RelationManager
                     PaymentActions::cancelPayment(),
                 ]),
             ])
-            ->emptyStateHeading('Jadwal Termin Belum Dibuat');
+            ->emptyStateHeading('Jadwal Pembayaran Belum Dibuat');
     }
 }
