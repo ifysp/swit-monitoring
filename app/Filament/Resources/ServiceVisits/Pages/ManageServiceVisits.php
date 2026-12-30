@@ -12,7 +12,6 @@ class ManageServiceVisits extends ManageRecords
 {
     protected static string $resource = ServiceVisitResource::class;
 
-    protected ?string $subheading = 'Riwayat Kunjungan, Troubleshoot & Maintenance Di Customer.';
 
     protected function getHeaderActions(): array
     {

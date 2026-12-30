@@ -191,26 +191,57 @@ class ServiceVisitResource extends Resource
 
     // ================= TABEL (dipakai juga di tab customer) =================
 
+    /** Tabel kunjungan: 1 baris = 1 kartu ringkas (di HP otomatis bertumpuk). */
     public static function tableColumns(bool $withCustomer = true): array
     {
-        return array_values(array_filter([
-            TextColumn::make('visited_at')->label('Tanggal')->date('d/m/Y')->sortable(),
-            $withCustomer
-                ? TextColumn::make('customer.name')->label('Customer')->searchable()
-                    ->description(fn (ServiceVisit $record) => $record->room?->name)
-                : TextColumn::make('room.name')->label('Ruangan')->placeholder('-'),
-            TextColumn::make('type')->label('Jenis')->badge(),
-            TextColumn::make('complaint')->label('Keluhan')->limit(60)->wrap()->placeholder('-')->searchable(),
-            TextColumn::make('action_taken')->label('Tindakan')->limit(60)->wrap()->placeholder('-')->toggleable(),
-            TextColumn::make('result')->label('Status')->badge(),
-            TextColumn::make('technician')->label('Teknisi')->placeholder('-')->toggleable(),
-            TextColumn::make('attachments')
-                ->label('Lampiran')
-                ->state(fn (ServiceVisit $record) => count($record->attachments ?? []) ?: null)
-                ->formatStateUsing(fn ($state) => "{$state} file")
-                ->placeholder('-')
-                ->toggleable(isToggledHiddenByDefault: true),
-        ]));
+        return [
+            \Filament\Tables\Columns\Layout\Split::make([
+                \Filament\Tables\Columns\Layout\Stack::make([
+                    TextColumn::make('visited_at')->date('d M Y')->weight('semibold'),
+                    TextColumn::make('technician')
+                        ->icon(Heroicon::OutlinedUser)
+                        ->color('gray')
+                        ->size('sm')
+                        ->placeholder('-'),
+                ])->grow(false)->extraAttributes(['style' => 'min-width: 8rem']),
+
+                \Filament\Tables\Columns\Layout\Stack::make(array_values(array_filter([
+                    $withCustomer ? TextColumn::make('customer.name')->weight('semibold')->searchable() : null,
+                    TextColumn::make('room.name')
+                        ->icon(Heroicon::OutlinedMapPin)
+                        ->color('gray')
+                        ->size('sm')
+                        ->placeholder('-'),
+                ])))->grow(false)->extraAttributes(['style' => 'min-width: 13rem']),
+
+                \Filament\Tables\Columns\Layout\Stack::make([
+                    TextColumn::make('complaint')
+                        ->limit(90)
+                        ->wrap()
+                        ->placeholder('Tanpa Keluhan')
+                        ->searchable(),
+                    TextColumn::make('action_taken')
+                        ->limit(90)
+                        ->wrap()
+                        ->color('gray')
+                        ->size('sm')
+                        ->icon(Heroicon::OutlinedWrenchScrewdriver)
+                        ->placeholder('-')
+                        ->searchable(),
+                    TextColumn::make('attachments')
+                        ->state(fn (ServiceVisit $record) => count($record->attachments ?? []) ?: null)
+                        ->formatStateUsing(fn ($state) => "{$state} Lampiran")
+                        ->icon(Heroicon::OutlinedPaperClip)
+                        ->color('gray')
+                        ->size('xs'),
+                ])->space(1),
+
+                \Filament\Tables\Columns\Layout\Stack::make([
+                    TextColumn::make('type')->badge(),
+                    TextColumn::make('result')->badge(),
+                ])->space(1)->grow(false)->alignment(\Filament\Support\Enums\Alignment::End)->extraAttributes(['style' => 'min-width: 10rem']),
+            ])->from('md'),
+        ];
     }
 
     public static function tableFilters(): array
