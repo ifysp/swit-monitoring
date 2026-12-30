@@ -22,6 +22,8 @@ use Illuminate\Contracts\Support\Htmlable;
 
 class ViewInvoice extends ViewRecord
 {
+    use \App\Filament\Resources\Invoices\Concerns\SyncsInvoicePage;
+
     protected static string $resource = InvoiceResource::class;
 
     public function getTitle(): string|Htmlable

@@ -38,6 +38,8 @@ use Illuminate\Support\Facades\DB;
 
 class InstallationsRelationManager extends RelationManager
 {
+    use \App\Filament\Resources\Invoices\Concerns\SyncsInvoicePage;
+
     protected static string $relationship = 'items';
 
     protected static ?string $title = 'Instalasi';

@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Storage;
 
 abstract class DocumentsRelationManager extends RelationManager
 {
+    use \App\Filament\Resources\Invoices\Concerns\SyncsInvoicePage;
+
     protected static string $relationship = 'items';
 
     abstract protected function card(): Section;
