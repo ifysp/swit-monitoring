@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class PaymentTermsRelationManager extends RelationManager
 {
+    use \App\Filament\Resources\Invoices\Concerns\SyncsInvoicePage;
+
     protected static string $relationship = 'paymentTerms';
 
     protected static ?string $title = 'Penagihan';

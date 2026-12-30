@@ -34,14 +34,15 @@ class DocumentActions
     public static function beritaAcara(): Action
     {
         return Action::make('beritaAcara')
-            ->label(fn (Invoice $record) => $record->isBaDone() ? 'Ubah berita acara' : 'Berita acara')
+            ->label(fn (Invoice $record) => $record->isBaDone() ? 'Ubah' : 'Isi Berita Acara')
             ->icon(Heroicon::OutlinedDocumentCheck)
             ->color(fn (Invoice $record) => $record->isBaDone() ? 'gray' : 'primary')
             ->disabled(fn (Invoice $record) => $record->baBlockedReason() !== null || $record->isFakturDone())
             ->tooltip(fn (Invoice $record) => $record->isFakturDone()
-                ? 'Terkunci: tukar faktur sudah dilakukan.'
+                ? 'Terkunci: Tukar Faktur Sudah Dilakukan'
                 : $record->baBlockedReason())
-            ->modalHeading('Berita acara')
+            ->modalHeading('Berita Acara')
+            ->modalSubmitActionLabel('Simpan')
             ->modalWidth('xl')
             ->fillForm(fn (Invoice $record) => [
                 'ba_date' => $record->ba_date?->toDateString() ?? now()->toDateString(),
@@ -54,28 +55,27 @@ class DocumentActions
                     ->displayFormat('d/m/Y')
                     ->minDate($record->installations()->max('installed_at'))
                     ->maxDate(now())
-                    ->required()
-                    ->helperText('Tidak boleh sebelum tanggal instalasi terakhir.'),
-                static::fileField('ba_file', 'File BA (PDF/gambar)', 'berita-acara'),
+                    ->required(),
+                static::fileField('ba_file', 'File BA (PDF / Gambar)', 'berita-acara'),
             ])
             ->action(function (Invoice $record, array $data): void {
                 $record->update($data);
-                Notification::make()->title('Berita acara tersimpan.')->success()->send();
+                Notification::make()->title('Berita Acara Tersimpan')->success()->send();
             });
     }
 
     public static function cancelBeritaAcara(): Action
     {
         return Action::make('cancelBeritaAcara')
-            ->label('Batalkan berita acara')
+            ->label('Batalkan Berita Acara')
             ->icon(Heroicon::OutlinedXMark)
             ->color('danger')
             ->visible(fn (Invoice $record) => $record->isBaDone() && ! $record->isFakturDone())
             ->requiresConfirmation()
-            ->modalDescription('Tanggal & file BA dihapus dari invoice ini.')
+            ->modalDescription('Tanggal & File BA Akan Dihapus.')
             ->action(function (Invoice $record): void {
                 $record->update(['ba_date' => null, 'ba_file' => null]);
-                Notification::make()->title('Berita acara dibatalkan.')->success()->send();
+                Notification::make()->title('Berita Acara Dibatalkan')->success()->send();
             });
     }
 
@@ -84,12 +84,13 @@ class DocumentActions
     public static function tukarFaktur(): Action
     {
         return Action::make('tukarFaktur')
-            ->label(fn (Invoice $record) => $record->isFakturDone() ? 'Ubah tukar faktur' : 'Tukar faktur')
+            ->label(fn (Invoice $record) => $record->isFakturDone() ? 'Ubah' : 'Isi Tukar Faktur')
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color(fn (Invoice $record) => $record->isFakturDone() ? 'gray' : 'primary')
             ->disabled(fn (Invoice $record) => $record->fakturBlockedReason() !== null)
             ->tooltip(fn (Invoice $record) => $record->fakturBlockedReason())
-            ->modalHeading('Tukar faktur')
+            ->modalHeading('Tukar Faktur')
+            ->modalSubmitActionLabel('Simpan')
             ->modalWidth('xl')
             ->fillForm(fn (Invoice $record) => [
                 'faktur_date' => $record->faktur_date?->toDateString() ?? now()->toDateString(),
@@ -99,36 +100,34 @@ class DocumentActions
             ])
             ->schema(fn (Invoice $record) => [
                 DatePicker::make('faktur_date')
-                    ->label('Tanggal tukar faktur')
+                    ->label('Tanggal Tukar Faktur')
                     ->native(false)
                     ->displayFormat('d/m/Y')
                     ->minDate($record->ba_date)
                     ->maxDate(now())
-                    ->required()
-                    ->helperText('Tidak boleh sebelum tanggal BA (' . $record->ba_date?->format('d/m/Y') . ').'),
-                static::fileField('faktur_receipt_file', 'Tanda terima (PDF/gambar)', 'tukar-faktur'),
+                    ->required(),
+                static::fileField('faktur_receipt_file', 'Tanda Terima (PDF / Gambar)', 'tukar-faktur'),
                 TextInput::make('tax_invoice_number')
-                    ->label('No. faktur pajak')
-                    ->placeholder('opsional')
+                    ->label('No. Faktur Pajak')
                     ->maxLength(100),
-                static::fileField('tax_invoice_file', 'File faktur pajak', 'faktur-pajak', required: false),
+                static::fileField('tax_invoice_file', 'File Faktur Pajak', 'faktur-pajak', required: false),
             ])
             ->action(function (Invoice $record, array $data): void {
                 $record->update($data);
-                Notification::make()->title('Tukar faktur tersimpan.')->success()->send();
+                Notification::make()->title('Tukar Faktur Tersimpan')->success()->send();
             });
     }
 
     public static function cancelTukarFaktur(): Action
     {
         return Action::make('cancelTukarFaktur')
-            ->label('Batalkan tukar faktur')
+            ->label('Batalkan Tukar Faktur')
             ->icon(Heroicon::OutlinedXMark)
             ->color('danger')
             // tidak bisa dibatalkan bila sudah ada pembayaran tercatat
             ->visible(fn (Invoice $record) => $record->isFakturDone() && ! $record->hasPayments())
             ->requiresConfirmation()
-            ->modalDescription('Data tukar faktur dihapus dari invoice ini.')
+            ->modalDescription('Data Tukar Faktur Akan Dihapus.')
             ->action(function (Invoice $record): void {
                 $record->update([
                     'faktur_date' => null,
@@ -136,7 +135,7 @@ class DocumentActions
                     'tax_invoice_number' => null,
                     'tax_invoice_file' => null,
                 ]);
-                Notification::make()->title('Tukar faktur dibatalkan.')->success()->send();
+                Notification::make()->title('Tukar Faktur Dibatalkan')->success()->send();
             });
     }
 }

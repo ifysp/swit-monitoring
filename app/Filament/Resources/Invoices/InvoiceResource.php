@@ -360,7 +360,7 @@ class InvoiceResource extends Resource
         return $schema->components([
             \Filament\Schemas\Components\View::make('filament.invoice-progress')
                 ->columnSpanFull(),
-            Section::make('Data invoice')
+            Section::make('Data Invoice')
                 ->columns(4)
                 ->columnSpanFull()
                 ->schema([
@@ -375,17 +375,17 @@ class InvoiceResource extends Resource
                         ->url(fn (Invoice $record) => $record->purchaseOrder?->customer_id
                             ? CustomerResource::getUrl('view', ['record' => $record->purchaseOrder->customer_id])
                             : null),
-                    TextEntry::make('invoice_date')->label('Tanggal invoice')->date('d/m/Y'),
+                    TextEntry::make('invoice_date')->label('Tanggal Invoice')->date('d/m/Y'),
                     TextEntry::make('payment_method')->label('Pembayaran')->badge(),
                     TextEntry::make('final_price')
-                        ->label('Harga final')
+                        ->label('Harga Final')
                         ->formatStateUsing(fn ($state) => Rupiah::format($state))
                         ->weight('bold')
                         ->size('lg'),
                     TextEntry::make('file_path')
-                        ->label('File invoice')
-                        ->placeholder('Belum diupload')
-                        ->formatStateUsing(fn ($state) => $state ? 'Lihat file' : null)
+                        ->label('File Invoice')
+                        ->placeholder('Belum Diupload')
+                        ->formatStateUsing(fn ($state) => $state ? 'Lihat File' : null)
                         ->url(fn (Invoice $record) => $record->file_path
                             ? Storage::disk('public')->url($record->file_path)
                             : null, shouldOpenInNewTab: true)
@@ -404,48 +404,16 @@ class InvoiceResource extends Resource
                             TextEntry::make('product')->label('Produk')->badge(),
                             TextEntry::make('summary')->label('Paket')->placeholder('-'),
                             TextEntry::make('ge_order_number')
-                                ->label('No. order GE')
+                                ->label('No. Order GE')
                                 ->placeholder('-')
                                 ->fontFamily('mono')
                                 ->visible(fn (InvoiceItem $record) => $record->product === Product::Viewpoint),
                             TextEntry::make('contract_years')
-                                ->label('Masa kontrak')
-                                ->suffix(' tahun')
+                                ->label('Masa Kontrak')
+                                ->suffix(' Tahun')
                                 ->visible(fn (InvoiceItem $record) => $record->product === Product::Tricefy),
                             TextEntry::make('notes')->label('Catatan')->placeholder('-'),
                         ]),
-                ]),
-                        Section::make('Berita acara & tukar faktur')
-                ->columns(4)
-                ->columnSpanFull()
-                ->schema([
-                    TextEntry::make('ba_date')
-                        ->label('Tanggal BA')
-                        ->date('d/m/Y')
-                        ->placeholder('Belum'),
-                    TextEntry::make('ba_file')
-                        ->label('File BA')
-                        ->placeholder('-')
-                        ->formatStateUsing(fn ($state) => $state ? 'Lihat file' : null)
-                        ->url(fn (Invoice $record) => $record->ba_file ? Storage::disk('public')->url($record->ba_file) : null, shouldOpenInNewTab: true)
-                        ->color('primary')
-                        ->icon(Heroicon::OutlinedPaperClip),
-                    TextEntry::make('faktur_date')
-                        ->label('Tanggal tukar faktur')
-                        ->date('d/m/Y')
-                        ->placeholder('Belum'),
-                    TextEntry::make('faktur_receipt_file')
-                        ->label('Tanda terima')
-                        ->placeholder('-')
-                        ->formatStateUsing(fn ($state) => $state ? 'Lihat file' : null)
-                        ->url(fn (Invoice $record) => $record->faktur_receipt_file ? Storage::disk('public')->url($record->faktur_receipt_file) : null, shouldOpenInNewTab: true)
-                        ->color('primary')
-                        ->icon(Heroicon::OutlinedPaperClip),
-                    TextEntry::make('tax_invoice_number')
-                        ->label('No. faktur pajak')
-                        ->placeholder('-')
-                        ->fontFamily('mono')
-                        ->url(fn (Invoice $record) => $record->tax_invoice_file ? Storage::disk('public')->url($record->tax_invoice_file) : null, shouldOpenInNewTab: true),
                 ]),
         ]);
     }
@@ -477,7 +445,7 @@ class InvoiceResource extends Resource
                     ->badge(),
 
                 TextColumn::make('final_price')
-                    ->label('Harga final')
+                    ->label('Harga Final')
                     ->formatStateUsing(fn ($state) => Rupiah::format($state))
                     ->alignEnd()
                     ->sortable(),
@@ -525,7 +493,7 @@ class InvoiceResource extends Resource
                 SelectFilter::make('payment_method')->label('Pembayaran')->options(PaymentMethod::class),
 
                 Filter::make('invoice_date')
-                    ->label('Tanggal invoice')
+                    ->label('Tanggal Invoice')
                     ->schema([
                         DatePicker::make('from')->label('Dari')->native(false)->displayFormat('d/m/Y'),
                         DatePicker::make('until')->label('Sampai')->native(false)->displayFormat('d/m/Y'),
@@ -553,6 +521,8 @@ class InvoiceResource extends Resource
     {
         return [
             InstallationsRelationManager::class,
+            \App\Filament\Resources\Invoices\RelationManagers\BeritaAcaraRelationManager::class,
+            \App\Filament\Resources\Invoices\RelationManagers\TukarFakturRelationManager::class,
             PaymentTermsRelationManager::class,
         ];
     }
