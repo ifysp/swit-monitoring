@@ -380,6 +380,14 @@ class InstallationsRelationManager extends RelationManager
                         ->maxLength(100),
                 ]),
 
+            Section::make('Lisensi ViewPoint')
+                ->icon(Heroicon::OutlinedDocumentCheck)
+                ->statePath('license')
+                ->columnSpanFull()
+                ->collapsible()
+                ->visible($isVp && ! $item->installation?->activeLicense)
+                ->schema(LicenseActions::form(optional: true)),
+
             Section::make('Akun Tricefy')
                 ->icon(Heroicon::OutlinedCloud)
                 ->columns($cols)
@@ -570,11 +578,22 @@ class InstallationsRelationManager extends RelationManager
                                 $data['app_version'] = $data['site_id'] = null;
                             }
 
+                            $license = $data['license'] ?? [];
+                            unset($data['license']);
+
                             // Termasuk instalasi yang pernah dihapus/dibatalkan → dipakai lagi (1 item invoice = 1 instalasi)
                             $installation = Installation::withTrashed()->firstOrNew(['invoice_item_id' => $record->getKey()]);
                             $installation->fill([...$data, 'product' => $record->product, 'is_legacy' => false]);
                             $installation->deleted_at = null;
                             $installation->save();
+
+                            // Lisensi ViewPoint boleh diisi langsung di form instalasi (opsional)
+                            if ($record->product === Product::Viewpoint && filled($license['file_path'] ?? null)) {
+                                LicenseActions::store($installation, [
+                                    ...$license,
+                                    'issued_at' => $license['issued_at'] ?? $data['installed_at'],
+                                ]);
+                            }
 
                         });
 
