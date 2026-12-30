@@ -314,9 +314,9 @@ class InstallationsRelationManager extends RelationManager
                         ->label('PC Yang Dipakai')
                         ->options([
                             'ada' => 'Pakai PC Yang Sudah Terpasang',
-                            'stok' => 'A. PC Dari SWIT',
-                            'rs' => 'B. PC Milik RS',
-                            'tukar' => 'C. PC Milik RS + PC SWIT Diserahkan',
+                            'stok' => 'PC Dari SWIT',
+                            'rs' => 'PC Milik RS',
+                            'tukar' => 'PC Milik RS + PC SWIT Diserahkan',
                         ])
                         ->default('stok')
                         ->columns(['default' => 1, 'md' => 2])
@@ -355,15 +355,12 @@ class InstallationsRelationManager extends RelationManager
                     Select::make('swap_reason')
                         ->label('Alasan RS Pakai PC Sendiri')
                         ->options(\App\Enums\SwapReason::class)
-                        ->visible(fn ($get) => $get('pc_source') === 'tukar')
-                        ->required(fn ($get) => $get('pc_source') === 'tukar')
-                        ->live(),
+                        ->visible(fn ($get) => $get('pc_source') === 'tukar'),
 
                     TextInput::make('swap_reason_note')
                         ->label('Keterangan')
                         ->maxLength(255)
-                        ->visible(fn ($get) => $get('pc_source') === 'tukar')
-                        ->required(fn ($get) => $get('pc_source') === 'tukar' && in_array($get('swap_reason'), ['lainnya', \App\Enums\SwapReason::Lainnya], true)),
+                        ->visible(fn ($get) => $get('pc_source') === 'tukar'),
                 ]),
 
             Section::make('Data ViewPoint 6')
@@ -381,6 +378,45 @@ class InstallationsRelationManager extends RelationManager
                         ->label('Site ID')
                         ->required($isVp)
                         ->maxLength(100),
+
+                    \Filament\Schemas\Components\Fieldset::make('Lisensi ViewPoint')
+                        ->statePath('license')
+                        ->columns($cols)
+                        ->columnSpanFull()
+                        ->visible($isVp && ! $item->installation?->activeLicense)
+                        ->schema([
+                            ToggleButtons::make('type')
+                                ->label('Jenis Lisensi')
+                                ->options(LicenseType::class)
+                                ->default(LicenseType::Final->value)
+                                ->inline()
+                                ->live()
+                                ->columnSpanFull(),
+                            TextInput::make('source_site_id')
+                                ->label('Site ID Asal Lisensi')
+                                ->maxLength(100)
+                                ->visible(fn ($get) => in_array($get('type'), [LicenseType::Temporary, LicenseType::Temporary->value], true))
+                                ->required(fn ($get) => in_array($get('type'), [LicenseType::Temporary, LicenseType::Temporary->value], true) && filled($get('file_path'))),
+                            \Filament\Forms\Components\FileUpload::make('file_path')
+                                ->label('File Lisensi (.lic / .zip / .txt)')
+                                ->disk('public')
+                                ->directory('vp-licenses')
+                                ->storeFileNamesIn('original_name')
+                                ->rules(['extensions:lic,zip,txt'])
+                                ->maxSize(5120)
+                                ->live()
+                                ->columnSpanFull(),
+                            DatePicker::make('issued_at')
+                                ->label('Tanggal Dipasang')
+                                ->native(false)
+                                ->displayFormat('d/m/Y')
+                                ->default(now()),
+                            DatePicker::make('valid_until')
+                                ->label('Berlaku Sampai')
+                                ->native(false)
+                                ->displayFormat('d/m/Y')
+                                ->default('2099-12-31'),
+                        ]),
                 ]),
 
             Section::make('Akun Tricefy')
@@ -573,10 +609,21 @@ class InstallationsRelationManager extends RelationManager
                                 $data['app_version'] = $data['site_id'] = null;
                             }
 
-                            Installation::updateOrCreate(
+                            $license = $data['license'] ?? [];
+                            unset($data['license']);
+
+                            $installation = Installation::updateOrCreate(
                                 ['invoice_item_id' => $record->getKey()],
                                 [...$data, 'product' => $record->product, 'is_legacy' => false],
                             );
+
+                            // Lisensi ViewPoint diisi langsung di form instalasi (opsional)
+                            if ($record->product === Product::Viewpoint && filled($license['file_path'] ?? null)) {
+                                LicenseActions::store($installation, [
+                                    ...$license,
+                                    'issued_at' => $license['issued_at'] ?? $data['installed_at'],
+                                ]);
+                            }
                         });
 
                         Notification::make()->title('Data instalasi tersimpan.')->success()->send();
