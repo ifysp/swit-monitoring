@@ -76,13 +76,9 @@ class UsgUnitResource extends Resource
                     ->columnSpanFull()
                     ->hiddenOn('edit'), // ubah lokasi lewat aksi "Pindah ruangan" agar riwayat tercatat
 
-                ToggleButtons::make('status')
-                    ->label('Status')
-                    ->options(EquipmentStatus::class)
-                    ->default(EquipmentStatus::Aktif->value)
-                    ->inline()
-                    ->required()
-                    ->columnSpanFull(),
+                // Status (Aktif/Rusak/Ditarik/Cadangan) disembunyikan: belum dipakai, otomatis Aktif.
+                \Filament\Forms\Components\Hidden::make('status')
+                    ->default(EquipmentStatus::Aktif->value),
 
                 Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
             ]);
@@ -136,7 +132,6 @@ class UsgUnitResource extends Resource
                     ])->space(1),
 
                     Stack::make([
-                        TextColumn::make('status')->badge(),
                         TextColumn::make('since')
                             ->state(function (UsgUnit $record) {
                                 $installed = $record->installations->min('installed_at');
@@ -163,7 +158,6 @@ class UsgUnitResource extends Resource
                     ->label('Model')
                     ->options(fn () => UsgModel::query()->orderBy('brand')->orderBy('model')->get()
                         ->mapWithKeys(fn ($m) => [$m->id => $m->full_name])->all()),
-                SelectFilter::make('status')->label('Status')->options(EquipmentStatus::class),
                 TernaryFilter::make('room_id')
                     ->label('Penempatan')
                     ->nullable()
