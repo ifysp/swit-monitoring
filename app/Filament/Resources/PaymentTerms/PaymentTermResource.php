@@ -17,6 +17,8 @@ use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\Layout\Split;
+use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\Summarizers\Sum;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
@@ -53,48 +55,45 @@ class PaymentTermResource extends Resource
     {
         return $table
             ->defaultSort('due_date')
-            ->striped()
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['invoice.purchaseOrder.customer', 'user']))
             ->columns([
-                TextColumn::make('invoice.invoice_number')
-                    ->label('Invoice')
-                    ->fontFamily('mono')
-                    ->weight('semibold')
-                    ->searchable()
-                    ->description(fn (PaymentTerm $record) => $record->invoice?->purchaseOrder?->customer?->name)
-                    ->url(fn (PaymentTerm $record) => InvoiceResource::getUrl('view', ['record' => $record->invoice_id])),
+                Split::make([
+                    Stack::make([
+                        TextColumn::make('invoice.purchaseOrder.customer.name')->weight('semibold'),
+                        TextColumn::make('invoice.invoice_number')
+                            ->icon(Heroicon::OutlinedDocumentText)
+                            ->color('gray')
+                            ->size('sm')
+                            ->searchable()
+                            ->url(fn (PaymentTerm $record) => InvoiceResource::getUrl('view', ['record' => $record->invoice_id])),
+                    ])->grow(false)->extraAttributes(['style' => 'min-width: 14rem']),
 
-                TextColumn::make('term_number')
-                    ->label('Pembayaran')
-                    ->formatStateUsing(fn ($state, PaymentTerm $record) => $record->label
-                        . ($record->invoice?->payment_method === \App\Enums\PaymentMethod::Cash ? '' : ' / ' . $record->invoice?->paymentTerms()->count())),
+                    Stack::make([
+                        TextColumn::make('term_number')
+                            ->weight('semibold')
+                            ->formatStateUsing(fn ($state, PaymentTerm $record) => $record->label
+                                . ($record->invoice?->payment_method === \App\Enums\PaymentMethod::Cash ? '' : ' / ' . $record->invoice?->paymentTerms()->count())
+                                . ' · ' . Rupiah::format($record->amount)),
+                        TextColumn::make('due_date')
+                            ->icon(fn (PaymentTerm $record) => $record->isPaid() ? Heroicon::OutlinedCheckCircle : Heroicon::OutlinedCalendar)
+                            ->formatStateUsing(fn ($state, PaymentTerm $record) => $record->isPaid()
+                                ? 'Dibayar ' . $record->paid_at?->format('d/m/Y')
+                                : $record->due_date?->format('d/m/Y') . ' · ' . $record->due_info)
+                            ->color(fn (PaymentTerm $record) => $record->status === 'terlambat' ? 'danger' : 'gray')
+                            ->size('sm'),
+                    ])->space(1),
 
-                TextColumn::make('due_date')
-                    ->label('Jatuh Tempo')
-                    ->date('d/m/Y')
-                    ->sortable()
-                    ->description(fn (PaymentTerm $record) => $record->due_info),
-
-                TextColumn::make('amount')
-                    ->label('Nominal')
-                    ->formatStateUsing(fn ($state) => Rupiah::format($state))
-                    ->alignEnd()
-                    ->sortable()
-                    ->summarize(Sum::make()->label('Total')->formatStateUsing(fn ($state) => Rupiah::format($state))),
-
-                TextColumn::make('status')
-                    ->label('Status')
-                    ->formatStateUsing(fn ($state) => PaymentTerm::statusLabel($state))
-                    ->badge()
-                    ->color(fn ($state) => PaymentTerm::statusColor($state)),
-
-                TextColumn::make('proof_file')
-                    ->label('Bukti')
-                    ->formatStateUsing(fn ($state) => $state ? 'Lihat' : null)
-                    ->placeholder('-')
-                    ->url(fn (PaymentTerm $record) => $record->proof_url, shouldOpenInNewTab: true)
-                    ->color('primary'),
+                    TextColumn::make('status')
+                        ->formatStateUsing(fn ($state) => PaymentTerm::statusLabel($state))
+                        ->badge()
+                        ->color(fn ($state) => PaymentTerm::statusColor($state))
+                        ->grow(false)
+                        ->alignEnd(),
+                ])->from('md'),
             ])
+            ->recordClasses(fn (PaymentTerm $record) => $record->status === 'terlambat' ? 'swit-row-followup' : null)
+            // Total nominal sesuai tab, pencarian & filter yang aktif
+            ->description(fn ($livewire) => 'Total ' . Rupiah::format((int) $livewire->getFilteredTableQuery()->sum('amount')))
             ->filters([
                 SelectFilter::make('customer')
                     ->label('Customer')
@@ -116,6 +115,11 @@ class PaymentTermResource extends Resource
             ->recordActions([
                 PaymentActions::recordPayment(),
                 ActionGroup::make([
+                    Action::make('proof')
+                        ->label('Lihat Bukti Bayar')
+                        ->icon(Heroicon::OutlinedPaperClip)
+                        ->visible(fn (PaymentTerm $record) => filled($record->proof_file))
+                        ->url(fn (PaymentTerm $record) => $record->proof_url, shouldOpenInNewTab: true),
                     Action::make('openInvoice')
                         ->label('Buka Invoice')
                         ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
