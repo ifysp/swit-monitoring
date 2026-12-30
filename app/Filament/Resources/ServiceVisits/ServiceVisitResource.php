@@ -255,6 +255,9 @@ class ServiceVisitResource extends Resource
                     ->collapsible()
             )
             ->groupingSettingsHidden()
+            ->filtersLayout(\Filament\Tables\Enums\FiltersLayout::AboveContent)
+            ->filtersFormColumns(['default' => 1, 'sm' => 2, 'lg' => 4])
+            ->deferFilters(false)
             ->recordClasses(fn (ServiceVisit $record) => match ($record->result) {
                 VisitResult::FollowUp => 'swit-row-followup',
                 VisitResult::Pending => 'swit-row-pending',
@@ -262,13 +265,43 @@ class ServiceVisitResource extends Resource
             });
     }
 
-    public static function tableFilters(): array
+    public static function tableFilters(bool $withCustomer = false): array
     {
-        return [
+        return array_values(array_filter([
+            // Filter waktu: Bulan + Tahun (cepat) atau rentang tanggal
+            SelectFilter::make('bulan')
+                ->label('Bulan')
+                ->options(collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => \Illuminate\Support\Carbon::create(2000, $m, 1)->locale('id')->translatedFormat('F')])->all())
+                ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($query, $month) => $query->whereMonth('visited_at', (int) $month))),
+            SelectFilter::make('tahun')
+                ->label('Tahun')
+                ->options(fn () => collect(range((int) (ServiceVisit::query()->min('visited_at') ? \Illuminate\Support\Carbon::parse(ServiceVisit::query()->min('visited_at'))->year : now()->year), now()->year))
+                    ->reverse()->mapWithKeys(fn ($y) => [$y => (string) $y])->all())
+                ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($query, $year) => $query->whereYear('visited_at', (int) $year))),
+            \Filament\Tables\Filters\Filter::make('tanggal')
+                ->schema([
+                    DatePicker::make('dari')->label('Dari Tanggal')->native(false)->displayFormat('d/m/Y'),
+                    DatePicker::make('sampai')->label('Sampai Tanggal')->native(false)->displayFormat('d/m/Y'),
+                ])
+                ->columns(2)
+                ->columnSpan(2)
+                ->query(fn (Builder $query, array $data) => $query
+                    ->when($data['dari'] ?? null, fn ($query, $date) => $query->whereDate('visited_at', '>=', $date))
+                    ->when($data['sampai'] ?? null, fn ($query, $date) => $query->whereDate('visited_at', '<=', $date)))
+                ->indicateUsing(fn (array $data) => array_values(array_filter([
+                    ($data['dari'] ?? null) ? 'Dari ' . \Illuminate\Support\Carbon::parse($data['dari'])->format('d/m/Y') : null,
+                    ($data['sampai'] ?? null) ? 'Sampai ' . \Illuminate\Support\Carbon::parse($data['sampai'])->format('d/m/Y') : null,
+                ]))),
+            $withCustomer
+                ? SelectFilter::make('customer_id')
+                    ->label('Customer')
+                    ->searchable()
+                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                : null,
             SelectFilter::make('type')->label('Jenis')->options(VisitType::class),
             SelectFilter::make('result')->label('Status')->options(VisitResult::class),
             \Filament\Tables\Filters\TrashedFilter::make(),
-        ];
+        ]));
     }
 
     public static function tableActions(): array
@@ -290,13 +323,7 @@ class ServiceVisitResource extends Resource
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['customer', 'room'])->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]))
             ->defaultSort('visited_at', 'desc')
             ->columns(static::tableColumns())
-            ->filters([
-                SelectFilter::make('customer_id')
-                    ->label('Customer')
-                    ->searchable()
-                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all()),
-                ...static::tableFilters(),
-            ])
+            ->filters(static::tableFilters(withCustomer: true))
             ->recordActions(static::tableActions())
             ->emptyStateHeading('Belum Ada Catatan Kunjungan');
     }
