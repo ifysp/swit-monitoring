@@ -14,11 +14,10 @@ class ManageUsgUnits extends ManageRecords
     protected static string $resource = UsgUnitResource::class;
 
 
-    /** Tab cepat: Semua / Di Customer / Belum Ditempatkan / Servis atau Rusak. */
+    /** Tab cepat: Semua / Di Customer / Belum Ditempatkan. */
     public function getTabs(): array
     {
         $base = fn () => UsgUnitResource::getEloquentQuery()->withoutTrashed();
-        $broken = [\App\Enums\EquipmentStatus::Rusak->value, \App\Enums\EquipmentStatus::Ditarik->value];
 
         return [
             'semua' => \Filament\Schemas\Components\Tabs\Tab::make('Semua')->badge(fn () => $base()->count()),
@@ -29,10 +28,6 @@ class ManageUsgUnits extends ManageRecords
                 ->modifyQueryUsing(fn ($query) => $query->whereNull('room_id'))
                 ->badge(fn () => $base()->whereNull('room_id')->count() ?: null)
                 ->badgeColor('warning'),
-            'rusak' => \Filament\Schemas\Components\Tabs\Tab::make('Servis / Rusak')
-                ->modifyQueryUsing(fn ($query) => $query->whereIn('status', $broken))
-                ->badge(fn () => $base()->whereIn('status', $broken)->count() ?: null)
-                ->badgeColor('danger'),
         ];
     }
 
