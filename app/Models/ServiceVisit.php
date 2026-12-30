@@ -19,7 +19,7 @@ class ServiceVisit extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'customer_id', 'room_id', 'installation_id', 'visited_at', 'type', 'technician',
+        'customer_id', 'room_id', 'installation_id', 'visited_at', 'started_at', 'ended_at', 'type', 'technician',
         'complaint', 'action_taken', 'result', 'attachments', 'notes', 'user_id',
     ];
 
@@ -64,5 +64,19 @@ class ServiceVisit extends Model
         static::creating(function (ServiceVisit $visit) {
             $visit->user_id ??= Auth::id();
         });
+    }
+
+    /** "09:00–11:30" (atau satu jam saja bila hanya jam mulai diisi). */
+    public function getTimeRangeAttribute(): ?string
+    {
+        $start = $this->started_at ? substr((string) $this->started_at, 0, 5) : null;
+        $end = $this->ended_at ? substr((string) $this->ended_at, 0, 5) : null;
+
+        return match (true) {
+            $start && $end => "{$start}–{$end}",
+            (bool) $start => $start,
+            (bool) $end => "s/d {$end}",
+            default => null,
+        };
     }
 }

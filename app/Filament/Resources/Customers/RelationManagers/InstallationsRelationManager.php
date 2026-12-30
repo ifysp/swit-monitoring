@@ -283,7 +283,7 @@ class InstallationsRelationManager extends RelationManager
             ])
             ->filters([
                 SelectFilter::make('product')->label('Produk')->options(Product::class),
-                TernaryFilter::make('is_legacy')->label('Sumber')->trueLabel('Data lama')->falseLabel('Dari invoice'),
+                TernaryFilter::make('is_legacy')->label('Sumber')->trueLabel('Instalasi Lama')->falseLabel('Dari Invoice'),
             ])
             ->headerActions([
                 Action::make('addLegacy')

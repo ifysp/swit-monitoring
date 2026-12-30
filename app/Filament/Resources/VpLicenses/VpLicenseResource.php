@@ -34,6 +34,9 @@ class VpLicenseResource extends Resource
     protected static ?string $pluralModelLabel = 'ViewPoint';
     protected static ?int $navigationSort = 2;
 
+    // Digantikan menu "ViewPoint" (daftar instalasi); halaman ini tetap ada untuk riwayat semua lisensi.
+    protected static bool $shouldRegisterNavigation = false;
+
     public static function canCreate(): bool
     {
         return false; // upload dari tabel Instalasi di detail invoice

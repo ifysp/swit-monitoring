@@ -106,6 +106,19 @@ class ServiceVisitResource extends Resource
                         ->label('Teknisi')
                         ->default(fn () => Auth::user()?->name)
                         ->maxLength(100),
+                    \Filament\Forms\Components\TimePicker::make('started_at')
+                        ->label('Jam Mulai')
+                        ->seconds(false)
+                        ->live(onBlur: true),
+                    \Filament\Forms\Components\TimePicker::make('ended_at')
+                        ->label('Jam Selesai')
+                        ->seconds(false)
+                        ->rule(fn ($get) => function (string $attribute, $value, \Closure $fail) use ($get) {
+                            $start = $get('started_at');
+                            if ($value && $start && substr((string) $value, 0, 5) <= substr((string) $start, 0, 5)) {
+                                $fail('Jam Selesai Harus Setelah Jam Mulai.');
+                            }
+                        }),
                     ToggleButtons::make('type')
                         ->label('Jenis Kunjungan')
                         ->options(VisitType::class)
@@ -191,34 +204,121 @@ class ServiceVisitResource extends Resource
 
     // ================= TABEL (dipakai juga di tab customer) =================
 
+    /** Tabel kunjungan: 1 baris = 1 kartu ringkas (di HP otomatis bertumpuk). */
     public static function tableColumns(bool $withCustomer = true): array
     {
-        return array_values(array_filter([
-            TextColumn::make('visited_at')->label('Tanggal')->date('d/m/Y')->sortable(),
-            $withCustomer
-                ? TextColumn::make('customer.name')->label('Customer')->searchable()
-                    ->description(fn (ServiceVisit $record) => $record->room?->name)
-                : TextColumn::make('room.name')->label('Ruangan')->placeholder('-'),
-            TextColumn::make('type')->label('Jenis')->badge(),
-            TextColumn::make('complaint')->label('Keluhan')->limit(60)->wrap()->placeholder('-')->searchable(),
-            TextColumn::make('action_taken')->label('Tindakan')->limit(60)->wrap()->placeholder('-')->toggleable(),
-            TextColumn::make('result')->label('Status')->badge(),
-            TextColumn::make('technician')->label('Teknisi')->placeholder('-')->toggleable(),
-            TextColumn::make('attachments')
-                ->label('Lampiran')
-                ->state(fn (ServiceVisit $record) => count($record->attachments ?? []) ?: null)
-                ->formatStateUsing(fn ($state) => "{$state} file")
-                ->placeholder('-')
-                ->toggleable(isToggledHiddenByDefault: true),
-        ]));
+        return [
+            \Filament\Tables\Columns\Layout\Split::make([
+                \Filament\Tables\Columns\Layout\Stack::make([
+                    TextColumn::make('visited_at')->date('d M Y')->weight('semibold'),
+                    TextColumn::make('time_range')
+                        ->icon(Heroicon::OutlinedClock)
+                        ->color('gray')
+                        ->size('sm'),
+                    TextColumn::make('technician')
+                        ->icon(Heroicon::OutlinedUser)
+                        ->color('gray')
+                        ->size('sm')
+                        ->placeholder('-'),
+                ])->grow(false)->extraAttributes(['style' => 'min-width: 8rem']),
+
+                \Filament\Tables\Columns\Layout\Stack::make(array_values(array_filter([
+                    $withCustomer ? TextColumn::make('customer.name')->weight('semibold')->searchable() : null,
+                    TextColumn::make('room.name')
+                        ->icon(Heroicon::OutlinedMapPin)
+                        ->color('gray')
+                        ->size('sm'),
+                ])))->grow(false)->extraAttributes(['style' => 'min-width: 13rem']),
+
+                \Filament\Tables\Columns\Layout\Stack::make([
+                    TextColumn::make('complaint')
+                        ->limit(90)
+                        ->wrap()
+                        ->placeholder('Tanpa Keluhan')
+                        ->searchable(),
+                    TextColumn::make('action_taken')
+                        ->limit(90)
+                        ->wrap()
+                        ->color('gray')
+                        ->size('sm')
+                        ->icon(Heroicon::OutlinedWrenchScrewdriver)
+                        ->searchable(),
+                    TextColumn::make('attachments')
+                        ->state(fn (ServiceVisit $record) => count($record->attachments ?? []) ?: null)
+                        ->formatStateUsing(fn ($state) => "{$state} Lampiran")
+                        ->icon(Heroicon::OutlinedPaperClip)
+                        ->color('gray')
+                        ->size('xs'),
+                ])->space(1),
+
+                \Filament\Tables\Columns\Layout\Stack::make([
+                    TextColumn::make('type')->badge(),
+                    TextColumn::make('result')->badge(),
+                ])->space(1)->grow(false)->alignment(\Filament\Support\Enums\Alignment::End)->extraAttributes(['style' => 'min-width: 10rem']),
+            ])->from('md'),
+        ];
     }
 
-    public static function tableFilters(): array
+    /** Dikelompokkan per bulan + garis penanda kunjungan yang belum selesai (dipakai menu & tab Customer). */
+    public static function decorateTable(Table $table): Table
     {
-        return [
+        return $table
+            ->defaultGroup(
+                \Filament\Tables\Grouping\Group::make('visited_at')
+                    ->getKeyFromRecordUsing(fn (ServiceVisit $record) => $record->visited_at?->format('Y-m'))
+                    ->getTitleFromRecordUsing(fn (ServiceVisit $record) => $record->visited_at?->locale('id')->translatedFormat('F Y'))
+                    ->orderQueryUsing(fn (Builder $query, string $direction) => $query->orderBy('visited_at', 'desc'))
+                    ->titlePrefixedWithLabel(false)
+                    ->collapsible()
+            )
+            ->groupingSettingsHidden()
+            ->filtersFormColumns(2)
+            ->filtersFormWidth('2xl')
+            ->deferFilters(false)
+            ->recordClasses(fn (ServiceVisit $record) => match ($record->result) {
+                VisitResult::FollowUp => 'swit-row-followup',
+                VisitResult::Pending => 'swit-row-pending',
+                default => null,
+            });
+    }
+
+    public static function tableFilters(bool $withCustomer = false): array
+    {
+        return array_values(array_filter([
+            // Filter waktu: Bulan + Tahun (cepat) atau rentang tanggal
+            SelectFilter::make('bulan')
+                ->label('Bulan')
+                ->options(collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => \Illuminate\Support\Carbon::create(2000, $m, 1)->locale('id')->translatedFormat('F')])->all())
+                ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($query, $month) => $query->whereMonth('visited_at', (int) $month))),
+            SelectFilter::make('tahun')
+                ->label('Tahun')
+                ->options(fn () => collect(range((int) (ServiceVisit::query()->min('visited_at') ? \Illuminate\Support\Carbon::parse(ServiceVisit::query()->min('visited_at'))->year : now()->year), now()->year))
+                    ->reverse()->mapWithKeys(fn ($y) => [$y => (string) $y])->all())
+                ->query(fn (Builder $query, array $data) => $query->when($data['value'] ?? null, fn ($query, $year) => $query->whereYear('visited_at', (int) $year))),
+            \Filament\Tables\Filters\Filter::make('tanggal')
+                ->schema([
+                    DatePicker::make('dari')->label('Dari Tanggal')->native(false)->displayFormat('d/m/Y'),
+                    DatePicker::make('sampai')->label('Sampai Tanggal')->native(false)->displayFormat('d/m/Y'),
+                ])
+                ->columns(2)
+                ->columnSpan(2)
+                ->query(fn (Builder $query, array $data) => $query
+                    ->when($data['dari'] ?? null, fn ($query, $date) => $query->whereDate('visited_at', '>=', $date))
+                    ->when($data['sampai'] ?? null, fn ($query, $date) => $query->whereDate('visited_at', '<=', $date)))
+                ->indicateUsing(fn (array $data) => array_values(array_filter([
+                    ($data['dari'] ?? null) ? 'Dari ' . \Illuminate\Support\Carbon::parse($data['dari'])->format('d/m/Y') : null,
+                    ($data['sampai'] ?? null) ? 'Sampai ' . \Illuminate\Support\Carbon::parse($data['sampai'])->format('d/m/Y') : null,
+                ]))),
+            $withCustomer
+                ? SelectFilter::make('customer_id')
+                    ->label('Customer')
+                    ->searchable()
+                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all())
+                : null,
             SelectFilter::make('type')->label('Jenis')->options(VisitType::class),
             SelectFilter::make('result')->label('Status')->options(VisitResult::class),
-        ];
+            \Filament\Tables\Filters\TrashedFilter::make(),
+        ]));
     }
 
     public static function tableActions(): array
@@ -228,23 +328,19 @@ class ServiceVisitResource extends Resource
             ActionGroup::make([
                 EditAction::make()->slideOver()->modalWidth('2xl')->modalHeading('Ubah Catatan Kunjungan'),
                 DeleteAction::make(),
+                \Filament\Actions\RestoreAction::make(),
+                \Filament\Actions\ForceDeleteAction::make()->label('Hapus Permanen'),
             ]),
         ];
     }
 
     public static function table(Table $table): Table
     {
-        return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['customer', 'room']))
+        return static::decorateTable($table)
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['customer', 'room'])->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]))
             ->defaultSort('visited_at', 'desc')
             ->columns(static::tableColumns())
-            ->filters([
-                SelectFilter::make('customer_id')
-                    ->label('Customer')
-                    ->searchable()
-                    ->options(fn () => Customer::query()->orderBy('name')->pluck('name', 'id')->all()),
-                ...static::tableFilters(),
-            ])
+            ->filters(static::tableFilters(withCustomer: true))
             ->recordActions(static::tableActions())
             ->emptyStateHeading('Belum Ada Catatan Kunjungan');
     }

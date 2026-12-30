@@ -30,8 +30,8 @@ class ServiceVisitsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with('room'))
+        return ServiceVisitResource::decorateTable($table)
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('room')->withoutGlobalScopes([\Illuminate\Database\Eloquent\SoftDeletingScope::class]))
             ->defaultSort('visited_at', 'desc')
             ->columns(ServiceVisitResource::tableColumns(withCustomer: false))
             ->filters(ServiceVisitResource::tableFilters())
