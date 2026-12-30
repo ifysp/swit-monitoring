@@ -75,9 +75,10 @@ class AdminPanelProvider extends PanelProvider
             // ---------- Garis penanda baris tabel (mis. kunjungan belum selesai) ----------
             ->renderHook(
                 PanelsRenderHook::HEAD_END,
-                fn (): string => '<style>.swit-row-followup>td:first-child,.swit-row-followup>.fi-ta-record-content-ctn{box-shadow:inset 3px 0 0 var(--danger-500)}'
-                    . '.swit-row-pending>td:first-child,.swit-row-pending>.fi-ta-record-content-ctn{box-shadow:inset 3px 0 0 var(--warning-500)}'
-                    . '.fi-ta-record.swit-row-followup{box-shadow:inset 3px 0 0 var(--danger-500)}.fi-ta-record.swit-row-pending{box-shadow:inset 3px 0 0 var(--warning-500)}</style>',
+                fn (): string => '<style>'
+                    . 'tr.swit-row-followup>td:first-child,.fi-ta-record.swit-row-followup{box-shadow:inset 3px 0 0 var(--danger-500)}'
+                    . 'tr.swit-row-pending>td:first-child,.fi-ta-record.swit-row-pending{box-shadow:inset 3px 0 0 var(--warning-500)}'
+                    . '</style>',
             )
 
             // ---------- Urutan grup menu ----------

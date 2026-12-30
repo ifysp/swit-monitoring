@@ -26,6 +26,12 @@ class UsgUnit extends Model
         ];
     }
 
+    /** Instalasi aktif yang memakai USG ini (ViewPoint / Tricefy). */
+    public function installations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Installation::class);
+    }
+
     public function usgModel(): BelongsTo
     {
         return $this->belongsTo(UsgModel::class)->withTrashed();
