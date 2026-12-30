@@ -42,9 +42,9 @@ class ServiceVisitResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedWrenchScrewdriver;
     protected static string|UnitEnum|null $navigationGroup = 'Lapangan';
-    protected static ?string $navigationLabel = 'Kunjungan & TS';
+    protected static ?string $navigationLabel = 'Kunjungan & Troubleshooting';
     protected static ?string $modelLabel = 'catatan kunjungan';
-    protected static ?string $pluralModelLabel = 'Kunjungan & TS';
+    protected static ?string $pluralModelLabel = 'Kunjungan & Troubleshooting';
     protected static ?string $slug = 'kunjungan';
     protected static ?int $navigationSort = 2;
 

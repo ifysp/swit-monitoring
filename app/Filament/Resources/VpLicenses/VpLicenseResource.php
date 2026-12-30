@@ -29,9 +29,9 @@ class VpLicenseResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedKey;
     protected static string|UnitEnum|null $navigationGroup = 'Lapangan';
-    protected static ?string $navigationLabel = 'Lisensi ViewPoint';
+    protected static ?string $navigationLabel = 'ViewPoint';
     protected static ?string $modelLabel = 'lisensi';
-    protected static ?string $pluralModelLabel = 'Lisensi ViewPoint';
+    protected static ?string $pluralModelLabel = 'ViewPoint';
     protected static ?int $navigationSort = 1;
 
     public static function canCreate(): bool
