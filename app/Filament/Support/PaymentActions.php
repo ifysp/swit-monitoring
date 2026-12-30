@@ -60,18 +60,18 @@ class PaymentActions
     public static function schedule(Closure $invoice): Action
     {
         return Action::make('schedule')
-            ->label(fn () => $invoice()->paymentTerms()->exists() ? 'Ubah jadwal termin' : 'Atur jadwal termin')
+            ->label(fn () => match (true) {
+                $invoice()->payment_method === PaymentMethod::Cash => $invoice()->paymentTerms()->exists() ? 'Ubah Jatuh Tempo' : 'Atur Jatuh Tempo',
+                default => $invoice()->paymentTerms()->exists() ? 'Ubah Jadwal Termin' : 'Atur Jadwal Termin',
+            })
             ->icon(Heroicon::OutlinedCalendarDays)
             ->color(fn () => $invoice()->isScheduleValid() ? 'gray' : 'primary')
             ->disabled(fn () => $invoice()->hasPayments())
-            ->tooltip(fn () => $invoice()->hasPayments()
-                ? 'Sudah ada pembayaran. Batalkan pembayaran dulu untuk mengubah jadwal.'
-                : null)
-            ->modalHeading('Jadwal termin')
-            ->modalDescription(fn () => 'Harga final ' . Rupiah::format($invoice()->final_price)
-                . ' · ' . $invoice()->payment_method?->getLabel())
-            ->modalWidth('3xl')
-            ->modalSubmitActionLabel('Simpan jadwal')
+            ->tooltip(fn () => $invoice()->hasPayments() ? 'Sudah Ada Pembayaran' : null)
+            ->modalHeading(fn () => $invoice()->payment_method === PaymentMethod::Cash ? 'Pembayaran Cash' : 'Jadwal Termin Cicilan')
+            ->modalDescription(fn () => 'Harga Final ' . Rupiah::format($invoice()->final_price))
+            ->modalWidth(fn () => $invoice()->payment_method === PaymentMethod::Cash ? 'md' : '3xl')
+            ->modalSubmitActionLabel('Simpan')
             ->fillForm(function () use ($invoice): array {
                 $inv = $invoice();
                 $isCash = $inv->payment_method === PaymentMethod::Cash;
@@ -85,6 +85,7 @@ class PaymentActions
                     : static::split((int) $inv->final_price, $isCash ? 1 : 2, $firstDue, 1);
 
                 return [
+                    'cash_due' => $inv->paymentTerms->first()?->due_date?->toDateString() ?? $firstDue,
                     'split_count' => $isCash ? 1 : max(2, count($terms)),
                     'first_due' => $firstDue,
                     'interval_months' => 1,
@@ -96,29 +97,43 @@ class PaymentActions
                 $total = (int) $inv->final_price;
                 $isCash = $inv->payment_method === PaymentMethod::Cash;
 
+                // Cash: langsung 1x bayar, cukup jatuh tempo
+                if ($isCash) {
+                    return [
+                        TextEntry::make('cash_total')
+                            ->label('Total Dibayar Sekali')
+                            ->state(Rupiah::format($total))
+                            ->weight('semibold'),
+                        DatePicker::make('cash_due')
+                            ->label('Jatuh Tempo')
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->required(),
+                    ];
+                }
+
                 return [
-                    Section::make('Bagi rata otomatis')
-                        ->columns(3)
-                        ->collapsible()
-                        ->collapsed($isCash)
+                    Section::make('Bagi Termin')
+                        ->columns(['default' => 1, 'md' => 3])
                         ->schema([
                             TextInput::make('split_count')
-                                ->label('Jumlah termin')
+                                ->label('Jumlah Termin')
                                 ->numeric()
-                                ->minValue($isCash ? 1 : 2)
-                                ->maxValue($isCash ? 1 : 36),
+                                ->minValue(2)
+                                ->maxValue(36)
+                                ->suffix('Kali'),
                             DatePicker::make('first_due')
-                                ->label('Jatuh tempo termin 1')
+                                ->label('Jatuh Tempo Termin 1')
                                 ->native(false)
                                 ->displayFormat('d/m/Y'),
                             TextInput::make('interval_months')
-                                ->label('Jarak antar termin')
+                                ->label('Jarak Antar Termin')
                                 ->numeric()
                                 ->minValue(1)
-                                ->suffix('bulan'),
+                                ->suffix('Bulan'),
                             Actions::make([
                                 Action::make('doSplit')
-                                    ->label('Bagi rata')
+                                    ->label('Bagi Rata')
                                     ->icon(Heroicon::OutlinedCalculator)
                                     ->action(function ($get, $set) use ($total) {
                                         $set('terms', static::split(
@@ -133,15 +148,17 @@ class PaymentActions
 
                     Repeater::make('terms')
                         ->label('Termin')
-                        ->columns(2)
+                        ->columns(['default' => 1, 'md' => 2])
                         ->live()
                         ->reorderable(false)
-                        ->addActionLabel('Tambah termin')
-                        ->minItems(1)
-                        ->maxItems($isCash ? 1 : 36)
+                        ->addActionLabel('Tambah Termin')
+                        ->itemLabel('Termin')
+                        ->itemNumbers()
+                        ->minItems(2)
+                        ->maxItems(36)
                         ->schema([
                             DatePicker::make('due_date')
-                                ->label('Jatuh tempo')
+                                ->label('Jatuh Tempo')
                                 ->native(false)
                                 ->displayFormat('d/m/Y')
                                 ->required(),
@@ -162,7 +179,7 @@ class PaymentActions
                             $sum = collect($get('terms') ?? [])->sum(fn ($t) => static::toInt($t['amount'] ?? 0));
                             $diff = $total - $sum;
 
-                            return 'Total termin ' . Rupiah::format($sum) . ' dari harga final ' . Rupiah::format($total)
+                            return 'Total ' . Rupiah::format($sum) . ' Dari Harga Final ' . Rupiah::format($total)
                                 . ($diff === 0 ? '  ✓ Sesuai' : '  ✗ Selisih ' . Rupiah::format(abs($diff)));
                         })
                         ->color(function ($get) use ($total): string {
@@ -175,24 +192,27 @@ class PaymentActions
             })
             ->action(function (array $data, Action $action) use ($invoice): void {
                 $inv = $invoice();
+                $isCash = $inv->payment_method === PaymentMethod::Cash;
+                if ($isCash) {
+                    $data['terms'] = [['due_date' => $data['cash_due'], 'amount' => (int) $inv->final_price]];
+                }
                 $terms = collect($data['terms'] ?? [])
                     ->map(fn ($t) => ['due_date' => $t['due_date'], 'amount' => static::toInt($t['amount'])])
                     ->sortBy('due_date')
                     ->values();
 
                 $sum = $terms->sum('amount');
-                $isCash = $inv->payment_method === PaymentMethod::Cash;
 
                 $error = match (true) {
-                    $sum !== (int) $inv->final_price => 'Total termin (' . Rupiah::format($sum) . ') harus sama dengan harga final (' . Rupiah::format($inv->final_price) . ').',
+                    $sum !== (int) $inv->final_price => 'Total Termin (' . Rupiah::format($sum) . ') Harus Sama Dengan Harga Final (' . Rupiah::format($inv->final_price) . ')',
                     $isCash && $terms->count() !== 1 => 'Pembayaran Cash harus 1 termin. Ubah cara bayar invoice ke Cicilan bila lebih dari 1.',
-                    ! $isCash && $terms->count() < 2 => 'Pembayaran Cicilan minimal 2 termin. Ubah cara bayar invoice ke Cash bila hanya 1.',
-                    $inv->hasPayments() => 'Sudah ada pembayaran, jadwal tidak bisa diubah.',
+                    ! $isCash && $terms->count() < 2 => 'Cicilan Minimal 2 Termin',
+                    $inv->hasPayments() => 'Sudah Ada Pembayaran',
                     default => null,
                 };
 
                 if ($error) {
-                    Notification::make()->title('Jadwal belum disimpan')->body($error)->danger()->send();
+                    Notification::make()->title('Jadwal Belum Disimpan')->body($error)->danger()->send();
                     $action->halt();
                 }
 
@@ -208,7 +228,7 @@ class PaymentActions
                     }
                 });
 
-                Notification::make()->title('Jadwal termin tersimpan.')->success()->send();
+                Notification::make()->title('Jadwal Tersimpan')->success()->send();
             });
     }
 
