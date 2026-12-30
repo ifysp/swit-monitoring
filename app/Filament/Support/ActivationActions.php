@@ -36,28 +36,26 @@ class ActivationActions
         $years = $installation->contract_years_value;
 
         return [
-            DatePicker::make('activated_at')
-                ->label('Tanggal aktivasi (mulai kontrak)')
-                ->native(false)
-                ->displayFormat('d/m/Y')
-                ->minDate($installation->installed_at)
-                ->maxDate(now())
-                ->required()
-                ->live()
-                ->afterStateUpdated(fn ($state, $set) => $set('expires_at', static::expiryFor($state, $years)))
-                ->helperText('Tidak boleh sebelum tanggal instalasi (' . $installation->installed_at?->format('d/m/Y') . ').'),
+            \Filament\Schemas\Components\Grid::make(['default' => 1, 'md' => 2])->columnSpanFull()->schema([
+                DatePicker::make('activated_at')
+                    ->label('Tanggal Aktivasi')
+                    ->native(false)
+                    ->displayFormat('d/m/Y')
+                    ->minDate($installation->installed_at)
+                    ->maxDate(now())
+                    ->required()
+                    ->live()
+                    ->afterStateUpdated(fn ($state, $set) => $set('expires_at', static::expiryFor($state, $years))),
 
-            DatePicker::make('expires_at')
-                ->label('Berakhir')
-                ->native(false)
-                ->displayFormat('d/m/Y')
-                ->required()
-                ->afterOrEqual('activated_at')
-                ->helperText($years
-                    ? "Otomatis dari masa kontrak {$years} tahun. Bisa diubah bila berbeda."
-                    : 'Masa kontrak belum diisi — isi tanggal berakhir manual.'),
+                DatePicker::make('expires_at')
+                    ->label($years ? "Berakhir ({$years} Tahun)" : 'Berakhir')
+                    ->native(false)
+                    ->displayFormat('d/m/Y')
+                    ->required()
+                    ->afterOrEqual('activated_at'),
 
-            Textarea::make('notes')->label('Catatan')->rows(2),
+                Textarea::make('notes')->label('Catatan')->rows(2)->columnSpanFull(),
+            ]),
         ];
     }
 
@@ -82,7 +80,7 @@ class ActivationActions
             [...$data, 'user_id' => Auth::id()],
         );
 
-        Notification::make()->title('Aktivasi Tricefy tersimpan.')->success()->send();
+        Notification::make()->title('Aktivasi Tricefy Tersimpan')->success()->send();
     }
 
     /** Dasar aksi aktivasi; $resolve mengambil Installation dari record. */
@@ -90,9 +88,9 @@ class ActivationActions
     {
         return Action::make($name)
             ->icon(Heroicon::OutlinedBolt)
-            ->modalHeading('Aktivasi akun Tricefy')
+            ->modalHeading('Aktivasi Akun Tricefy')
             ->modalWidth('xl')
-            ->modalSubmitActionLabel('Simpan aktivasi');
+            ->modalSubmitActionLabel('Simpan Aktivasi');
     }
 
     // ================= Tabel Instalasi (record = InvoiceItem) =================
@@ -100,7 +98,7 @@ class ActivationActions
     public static function activateForItem(): Action
     {
         return static::baseActivate('activate')
-            ->label(fn (InvoiceItem $record) => $record->installation?->activation ? 'Ubah aktivasi' : 'Aktivasi')
+            ->label(fn (InvoiceItem $record) => $record->installation?->activation ? 'Ubah Aktivasi' : 'Aktivasi')
             ->color(fn (InvoiceItem $record) => $record->installation?->activation ? 'gray' : 'warning')
             ->visible(fn (InvoiceItem $record) => $record->product === Product::Tricefy && $record->installation !== null)
             ->modalDescription(fn (InvoiceItem $record) => $record->installation?->account_email . ' · ' . $record->summary)
@@ -121,7 +119,7 @@ class ActivationActions
     public static function activateForInstallation(): Action
     {
         return static::baseActivate('activate')
-            ->label(fn (Installation $record) => $record->activation ? 'Ubah aktivasi' : 'Aktivasi')
+            ->label(fn (Installation $record) => $record->activation ? 'Ubah Aktivasi' : 'Aktivasi')
             ->color(fn (Installation $record) => $record->activation ? 'gray' : 'warning')
             ->modalDescription(fn (Installation $record) => $record->account_email . ' · ' . $record->summary)
             ->fillForm(fn (Installation $record) => static::fill($record))
@@ -141,8 +139,8 @@ class ActivationActions
             ->label('Kredensial')
             ->icon(Heroicon::OutlinedLockClosed)
             ->color('gray')
-            ->modalHeading('Kredensial akun Tricefy')
-            ->modalDescription('Jangan bagikan layar saat pop-up ini terbuka.')
+            ->modalHeading('Kredensial Akun Tricefy')
+            ->modalDescription('Jangan Bagikan Layar Saat Pop-Up Ini Terbuka.')
             ->modalWidth('lg')
             ->modalSubmitAction(false)
             ->modalCancelActionLabel('Tutup');

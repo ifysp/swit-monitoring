@@ -75,6 +75,30 @@ class LicenseActions
         ];
     }
 
+    /** Ambil Site ID & tanggal dari file lisensi ViewPoint (.lic berformat XML). File lain diabaikan. */
+    public static function readLicenseFile(?string $path): array
+    {
+        try {
+            if (! $path || ! \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+                return [];
+            }
+            $xml = @simplexml_load_string(\Illuminate\Support\Facades\Storage::disk('public')->get($path), options: LIBXML_NONET);
+            if (! $xml || $xml->getName() !== 'VPLicense') {
+                return [];
+            }
+            $date = fn ($value) => preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) $value)) ? trim((string) $value) : null;
+
+            return array_filter([
+                'site_id' => trim((string) $xml->SiteID) ?: null,
+                'start' => $date($xml->StartDate),
+                'expiry' => $date($xml->ExpiryDate),
+                'order_id' => trim((string) $xml->OrderId) ?: null,
+            ]);
+        } catch (\Throwable) {
+            return [];
+        }
+    }
+
     protected static function isTemporary(mixed $value): bool
     {
         return ($value instanceof LicenseType ? $value->value : $value) === LicenseType::Temporary->value;
@@ -85,6 +109,21 @@ class LicenseActions
     {
         if (! static::isTemporary($data['type'] ?? null)) {
             $data['source_site_id'] = null;
+        }
+
+        // Baca isi file .lic (XML <VPLicense>): tanggal berakhir diambil dari ExpiryDate
+        $info = static::readLicenseFile($data['file_path'] ?? null);
+        if ($info['expiry'] ?? null) {
+            $data['valid_until'] = $info['expiry'];
+        }
+        $siteId = $info['site_id'] ?? null;
+        if ($siteId && $installation->site_id
+            && strtoupper(preg_replace('/\s+/', '', $siteId)) !== strtoupper(preg_replace('/\s+/', '', $installation->site_id))
+            && ! static::isTemporary($data['type'] ?? null)) {
+            Notification::make()
+                ->title('Site ID Di File Lisensi Berbeda')
+                ->body("File: {$siteId} · Instalasi: {$installation->site_id}")
+                ->warning()->persistent()->send();
         }
 
         return DB::transaction(function () use ($installation, $data) {
