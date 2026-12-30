@@ -521,6 +521,7 @@ class InvoiceResource extends Resource
     {
         return [
             InstallationsRelationManager::class,
+            \App\Filament\Resources\Invoices\RelationManagers\DocumentsRelationManager::class,
             PaymentTermsRelationManager::class,
         ];
     }
