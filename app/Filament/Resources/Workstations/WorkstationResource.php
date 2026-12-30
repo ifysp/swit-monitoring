@@ -70,6 +70,12 @@ class WorkstationResource extends Resource
     public static function specFields(): array
     {
         return [
+            \Filament\Forms\Components\ToggleButtons::make('device_type')
+                ->label('Jenis Perangkat')
+                ->options(\App\Enums\DeviceType::class)
+                ->default(\App\Enums\DeviceType::Desktop->value)
+                ->inline()
+                ->columnSpanFull(),
             TextInput::make('processor')->label('Processor')->placeholder('Intel Core i5-10400F')->maxLength(150),
             TextInput::make('motherboard')->label('Motherboard')->placeholder('ASUS PRIME H510M-E')->maxLength(150),
             TextInput::make('gpu')->label('GPU / VGA')->placeholder('Nvidia GTX 1650 4 GB')->maxLength(150),
@@ -266,7 +272,7 @@ class WorkstationResource extends Resource
             ->action(function (array $data): void {
                 $created = DB::transaction(function () use ($data) {
                     $base = collect($data)->only([
-                        'processor', 'motherboard', 'gpu', 'ram', 'monitor', 'os',
+                        'device_type', 'processor', 'motherboard', 'gpu', 'ram', 'monitor', 'os',
                         'purchase_invoice', 'purchase_date',
                     ])->all();
 
@@ -317,9 +323,21 @@ class WorkstationResource extends Resource
                     ->description(fn (Workstation $record) => $record->serial_number ? "SN {$record->serial_number}" : null),
 
                 TextColumn::make('ownership')->label('Kepemilikan')->badge()
-                    ->description(fn (Workstation $record) => ($partner = $record->swapPartner())
-                        ? '⇄ Ditukar ' . ($partner->asset_code ?: $partner->display_name)
-                        : null),
+                    ->description(fn (Workstation $record) => collect([
+                        $record->device_type?->getLabel(),
+                        ($partner = $record->swapPartner()) ? '⇄ Ditukar ' . ($partner->asset_code ?: $partner->display_name) : null,
+                    ])->filter()->implode(' · ') ?: null),
+
+                TextColumn::make('apps')
+                    ->label('Aplikasi Terpasang')
+                    ->state(fn (Workstation $record) => Installation::query()
+                        ->where('workstation_id', $record->getKey())
+                        ->pluck('product')
+                        ->map(fn ($product) => $product instanceof \App\Enums\Product ? $product->getLabel() : $product)
+                        ->unique()->values()->all() ?: null)
+                    ->badge()
+                    ->color('success')
+                    ->placeholder('-'),
 
                 TextColumn::make('spec')
                     ->label('Spesifikasi')

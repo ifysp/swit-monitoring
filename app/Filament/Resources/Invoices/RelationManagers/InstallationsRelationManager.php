@@ -313,10 +313,10 @@ class InstallationsRelationManager extends RelationManager
                     ToggleButtons::make('pc_source')
                         ->label('PC Yang Dipakai')
                         ->options([
-                            'ada' => 'PC Yang Sudah Ada Di Ruangan',
-                            'stok' => 'PC Baru Dari Stok SWIT',
-                            'tukar' => 'PC Milik RS, Ditukar PC SWIT',
-                            'rs' => 'PC Milik RS (Tanpa Tukar)',
+                            'ada' => 'Pakai PC Yang Sudah Terpasang',
+                            'stok' => 'A. PC Dari SWIT',
+                            'rs' => 'B. PC Milik RS',
+                            'tukar' => 'C. PC Milik RS + PC SWIT Diserahkan',
                         ])
                         ->default('stok')
                         ->columns(['default' => 1, 'md' => 2])
@@ -351,6 +351,19 @@ class InstallationsRelationManager extends RelationManager
                         ->createOptionForm(static::newRsPcForm())
                         ->createOptionModalHeading('Tambah PC Milik RS')
                         ->createOptionUsing(fn (array $data, $get) => static::createRsPc($data, $get('room_id'))),
+
+                    Select::make('swap_reason')
+                        ->label('Alasan RS Pakai PC Sendiri')
+                        ->options(\App\Enums\SwapReason::class)
+                        ->visible(fn ($get) => $get('pc_source') === 'tukar')
+                        ->required(fn ($get) => $get('pc_source') === 'tukar')
+                        ->live(),
+
+                    TextInput::make('swap_reason_note')
+                        ->label('Keterangan')
+                        ->maxLength(255)
+                        ->visible(fn ($get) => $get('pc_source') === 'tukar')
+                        ->required(fn ($get) => $get('pc_source') === 'tukar' && in_array($get('swap_reason'), ['lainnya', \App\Enums\SwapReason::Lainnya], true)),
                 ]),
 
             Section::make('Data ViewPoint 6')
@@ -514,7 +527,7 @@ class InstallationsRelationManager extends RelationManager
 
                         return [
                             ...$installation->only([
-                                'installed_at', 'room_id', 'usg_unit_id',
+                                'installed_at', 'room_id', 'usg_unit_id', 'swap_reason', 'swap_reason_note',
                                 'app_version', 'site_id',
                                 'account_email', 'email_password', 'tricefy_password', 'account_id',
                                 'notes',
@@ -539,6 +552,9 @@ class InstallationsRelationManager extends RelationManager
                         };
                         // PC SWIT yang diserahkan ke RS (stok berkurang). PC yang sudah ada di ruangan tidak diserahkan lagi.
                         $data['delivered_workstation_id'] = in_array($source, ['stok', 'tukar']) ? ($data['stock_pc_id'] ?? null) : null;
+                        if ($source !== 'tukar') {
+                            $data['swap_reason'] = $data['swap_reason_note'] = null;
+                        }
                         unset($data['pc_source'], $data['stock_pc_id'], $data['rs_pc_id'], $data['room_pc_id']);
 
                         DB::transaction(function () use ($record, $data, $invoice, $fromStock) {
