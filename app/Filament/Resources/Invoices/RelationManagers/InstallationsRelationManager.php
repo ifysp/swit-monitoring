@@ -612,10 +612,11 @@ class InstallationsRelationManager extends RelationManager
                             $license = $data['license'] ?? [];
                             unset($data['license']);
 
-                            $installation = Installation::updateOrCreate(
-                                ['invoice_item_id' => $record->getKey()],
-                                [...$data, 'product' => $record->product, 'is_legacy' => false],
-                            );
+                            // Termasuk instalasi yang pernah dihapus/dibatalkan → dipakai lagi (1 item invoice = 1 instalasi)
+                            $installation = Installation::withTrashed()->firstOrNew(['invoice_item_id' => $record->getKey()]);
+                            $installation->fill([...$data, 'product' => $record->product, 'is_legacy' => false]);
+                            $installation->deleted_at = null;
+                            $installation->save();
 
                             // Lisensi ViewPoint diisi langsung di form instalasi (opsional)
                             if ($record->product === Product::Viewpoint && filled($license['file_path'] ?? null)) {
