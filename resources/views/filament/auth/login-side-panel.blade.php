@@ -17,6 +17,27 @@
 @endphp
 
 <aside class="swit-login-side" aria-hidden="false">
+    {{-- Latar bergerak: cahaya gradasi, grid samar, dan garis denyut (pulse) yang berjalan --}}
+    <div class="swit-bg" aria-hidden="true">
+        <span class="swit-blob swit-blob-1"></span>
+        <span class="swit-blob swit-blob-2"></span>
+        <span class="swit-blob swit-blob-3"></span>
+        <span class="swit-grid"></span>
+        <svg class="swit-pulse" viewBox="0 0 1200 200" preserveAspectRatio="none">
+            <defs>
+                <linearGradient id="swit-pulse-g" x1="0" x2="1">
+                    <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+                    <stop offset=".5" stop-color="#22d3ee"/>
+                    <stop offset="1" stop-color="#2563eb" stop-opacity="0"/>
+                </linearGradient>
+            </defs>
+            <path class="swit-pulse-base" d="M0 100H380l30-50 40 110 50-160 45 190 35-120 25 30h595"/>
+            <path class="swit-pulse-run" d="M0 100H380l30-50 40 110 50-160 45 190 35-120 25 30h595" pathLength="1000"/>
+        </svg>
+        <span class="swit-dot swit-dot-1"></span>
+        <span class="swit-dot swit-dot-2"></span>
+        <span class="swit-dot swit-dot-3"></span>
+    </div>
     <div class="swit-login-brand">
         <img src="{{ asset('images/logo-dark.svg') }}" alt="SWIT Monitoring" style="height:2.75rem; width:auto;">
     </div>
@@ -44,6 +65,49 @@
         }
         .fi-simple-layout { padding-left: 50%; box-sizing: border-box; }
         .fi-simple-main-ctn { min-height: 100vh; }
+    }
+
+    /* ---------- Latar bergerak ---------- */
+    .swit-login-side { overflow: hidden; isolation: isolate; }
+    .swit-login-side > :not(.swit-bg) { position: relative; z-index: 1; }
+    .swit-bg { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+    .swit-blob { position: absolute; border-radius: 999px; filter: blur(70px); opacity: .45; will-change: transform; }
+    .swit-blob-1 { width: 26rem; height: 26rem; left: -6rem; bottom: -6rem; background: #14b8a6; animation: swit-float-1 18s ease-in-out infinite alternate; }
+    .swit-blob-2 { width: 22rem; height: 22rem; right: -5rem; top: 10%; background: #2563eb; opacity: .35; animation: swit-float-2 22s ease-in-out infinite alternate; }
+    .swit-blob-3 { width: 16rem; height: 16rem; left: 40%; top: 45%; background: #22d3ee; opacity: .2; animation: swit-float-3 26s ease-in-out infinite alternate; }
+    @keyframes swit-float-1 { to { transform: translate(8rem, -6rem) scale(1.15); } }
+    @keyframes swit-float-2 { to { transform: translate(-7rem, 8rem) scale(.9); } }
+    @keyframes swit-float-3 { to { transform: translate(-6rem, -5rem) scale(1.2); } }
+
+    .swit-grid {
+        position: absolute; inset: 0;
+        background-image: linear-gradient(rgba(148,163,184,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.07) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(ellipse at 50% 60%, #000 30%, transparent 75%);
+        -webkit-mask-image: radial-gradient(ellipse at 50% 60%, #000 30%, transparent 75%);
+        animation: swit-grid-move 30s linear infinite;
+    }
+    @keyframes swit-grid-move { to { background-position: 48px 48px, 48px 48px; } }
+
+    .swit-pulse { position: absolute; left: 0; width: 100%; height: 9rem; bottom: 18%; overflow: visible; }
+    .swit-pulse path { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .swit-pulse-base { stroke: rgba(34,211,238,.12); }
+    .swit-pulse-run {
+        stroke: url(#swit-pulse-g); stroke-width: 3.5;
+        stroke-dasharray: 220 780; stroke-dashoffset: 1000;
+        filter: drop-shadow(0 0 6px rgba(34,211,238,.7));
+        animation: swit-pulse-run 4.5s linear infinite;
+    }
+    @keyframes swit-pulse-run { to { stroke-dashoffset: 0; } }
+
+    .swit-dot { position: absolute; width: 6px; height: 6px; border-radius: 999px; background: #5eead4; box-shadow: 0 0 12px 3px rgba(94,234,212,.6); animation: swit-blink 3s ease-in-out infinite; }
+    .swit-dot-1 { left: 72%; top: 22%; }
+    .swit-dot-2 { left: 18%; top: 38%; animation-delay: 1s; }
+    .swit-dot-3 { left: 58%; top: 70%; animation-delay: 2s; background: #60a5fa; box-shadow: 0 0 12px 3px rgba(96,165,250,.6); }
+    @keyframes swit-blink { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.2); } }
+
+    @media (prefers-reduced-motion: reduce) {
+        .swit-blob, .swit-grid, .swit-pulse-run, .swit-dot { animation: none; }
     }
 
     .swit-login-brand { display: flex; align-items: center; gap: .75rem; }
