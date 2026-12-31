@@ -76,7 +76,6 @@ class PurchaseOrderResource extends Resource
 
                     TextInput::make('po_number')
                         ->label('No. PO')
-                        ->placeholder('PO010101')
                         ->required()
                         ->maxLength(100)
                         // unik per customer
@@ -163,8 +162,8 @@ class PurchaseOrderResource extends Resource
                     TextEntry::make('po_date')->label('Tanggal PO')->date('d/m/Y'),
                     TextEntry::make('file_path')
                         ->label('File PO')
-                        ->placeholder('Belum diupload')
-                        ->formatStateUsing(fn ($state) => $state ? 'Lihat file' : null)
+                        ->placeholder('Belum Diupload')
+                        ->formatStateUsing(fn ($state) => $state ? 'Lihat File' : null)
                         ->url(fn (PurchaseOrder $record) => $record->file_path
                             ? Storage::disk('public')->url($record->file_path)
                             : null, shouldOpenInNewTab: true)
