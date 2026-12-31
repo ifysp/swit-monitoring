@@ -134,6 +134,8 @@
         document.addEventListener('input', mark, true);
         document.addEventListener('DOMContentLoaded', mark);
         document.addEventListener('livewire:navigated', mark);
+        // setelah Livewire menggambar ulang form (mis. muncul pesan error), class is-filled hilang → tandai ulang
+        new MutationObserver(() => requestAnimationFrame(mark)).observe(document.body, { childList: true, subtree: true });
         mark();
         setTimeout(mark, 300);
         setTimeout(mark, 1000);
