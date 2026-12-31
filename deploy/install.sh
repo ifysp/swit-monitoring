@@ -46,7 +46,7 @@ while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lo
 done
 timedatectl set-timezone Asia/Jakarta || true
 apt-get -o DPkg::Lock::Timeout=600 update -y
-apt-get -o DPkg::Lock::Timeout=600 upgrade -y
+apt-get -o DPkg::Lock::Timeout=600 -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold" upgrade -y
 apt-get install -y software-properties-common curl git unzip ufw cron ca-certificates
 
 if ! grep -q swap <<<"$(swapon --show)"; then
