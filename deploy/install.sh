@@ -40,9 +40,13 @@ export DEBIAN_FRONTEND=noninteractive
 
 # ---------- 1. Sistem dasar ----------
 hijau "1/9 Update sistem & zona waktu Asia/Jakarta"
+# VPS baru biasanya menjalankan update otomatis dulu → tunggu sampai kunci apt dilepas
+while pgrep -x unattended-upgr >/dev/null || pgrep -x apt-get >/dev/null || pgrep -x dpkg >/dev/null; do
+    echo "   Menunggu update otomatis Ubuntu selesai..."; sleep 10
+done
 timedatectl set-timezone Asia/Jakarta || true
-apt-get update -y
-apt-get upgrade -y
+apt-get -o DPkg::Lock::Timeout=600 update -y
+apt-get -o DPkg::Lock::Timeout=600 upgrade -y
 apt-get install -y software-properties-common curl git unzip ufw cron ca-certificates
 
 if ! grep -q swap <<<"$(swapon --show)"; then
