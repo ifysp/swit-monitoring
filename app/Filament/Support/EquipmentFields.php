@@ -37,7 +37,7 @@ class EquipmentFields
         return [
             Select::make('customer_id')
                 ->label('Customer')
-                ->placeholder('Gudang (Belum Ditempatkan)')
+                ->placeholder('Pilih Customer')
                 ->options(fn (?Model $record) => Customer::query()
                     // PC yang sudah diserahkan / milik RS hanya bisa pindah di customer yang sama
                     ->when(static::lockedCustomerId($record), fn ($query, $customerId) => $query->whereKey($customerId))
