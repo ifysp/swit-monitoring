@@ -57,7 +57,7 @@ class WorkstationsRelationManager extends RelationManager
                     ->url(WorkstationResource::getUrl()),
             ])
             ->recordActions([
-                EquipmentFields::moveAction()->iconButton()->tooltip('Pindah ruangan'),
+                EquipmentFields::moveAction()->iconButton()->tooltip('Pindah Ruangan'),
                 EquipmentFields::historyAction()->iconButton()->tooltip('Riwayat'),
             ])
             ->emptyStateHeading('Belum Ada PC Di Customer Ini');

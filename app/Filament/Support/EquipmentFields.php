@@ -2,7 +2,6 @@
 
 namespace App\Filament\Support;
 
-// File: app/Filament/Support/EquipmentFields.php  (FILE BARU — buat folder app/Filament/Support)
 // Komponen bersama untuk Alat USG & PC: pemilih ruangan, aksi Pindah ruangan, aksi Riwayat.
 
 use App\Models\Customer;
@@ -11,6 +10,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Grid;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Model;
@@ -36,7 +37,7 @@ class EquipmentFields
         return [
             Select::make('customer_id')
                 ->label('Customer')
-                ->placeholder('Belum ditempatkan (gudang)')
+                ->placeholder('Pilih Customer')
                 ->options(fn (?Model $record) => Customer::query()
                     // PC yang sudah diserahkan / milik RS hanya bisa pindah di customer yang sama
                     ->when(static::lockedCustomerId($record), fn ($query, $customerId) => $query->whereKey($customerId))
@@ -49,7 +50,7 @@ class EquipmentFields
 
             Select::make('room_id')
                 ->label('Ruangan')
-                ->placeholder(fn ($get) => $get('customer_id') ? 'Pilih ruangan' : 'Pilih customer dulu')
+                ->placeholder(fn ($get) => $get('customer_id') ? 'Pilih Ruangan' : 'Pilih Customer Dulu')
                 ->options(fn ($get) => $get('customer_id')
                     ? Room::query()->where('customer_id', $get('customer_id'))->orderBy('name')->pluck('name', 'id')->all()
                     : [])
@@ -57,7 +58,7 @@ class EquipmentFields
                 ->disabled(fn ($get) => blank($get('customer_id')))
                 ->required(fn ($get) => filled($get('customer_id')))
                 ->helperText(fn ($get) => $get('customer_id') && Room::where('customer_id', $get('customer_id'))->doesntExist()
-                    ? 'Customer ini belum punya ruangan. Tambahkan dulu di menu Customer / Site.'
+                    ? 'Customer Ini Belum Punya Ruangan. Tambahkan Di Menu Customer / Site.'
                     : null),
         ];
     }
@@ -66,38 +67,56 @@ class EquipmentFields
     public static function moveAction(): Action
     {
         return Action::make('move')
-            ->label('Pindah ruangan')
+            ->label('Pindah Ruangan')
             ->icon(Heroicon::OutlinedArrowsRightLeft)
             ->color('warning')
-            ->modalHeading('Pindah ruangan')
-            ->modalDescription(fn (Model $record) => 'Lokasi sekarang: ' . ($record->room?->full_name ?? 'Belum ditempatkan (gudang)'))
+            ->modalHeading('Pindah Ruangan')
+            ->modalIcon(Heroicon::OutlinedArrowsRightLeft)
+            ->modalWidth('xl')
             ->modalSubmitActionLabel('Pindahkan')
             ->schema([
-                ...self::roomPicker(),
-                DatePicker::make('moved_at')
-                    ->label('Tanggal pindah')
-                    ->default(now())
-                    ->native(false)
-                    ->displayFormat('d/m/Y')
-                    ->maxDate(now())
-                    ->required(),
+                TextEntry::make('current_location')
+                    ->label('Lokasi Sekarang')
+                    ->state(fn (Model $record) => $record->room
+                        ? $record->room->name . ' · ' . ($record->room->customer?->name ?? '-')
+                        : 'Gudang (Belum Ditempatkan)')
+                    ->icon(Heroicon::OutlinedMapPin)
+                    ->weight('semibold')
+                    ->columnSpanFull(),
+
+                Grid::make(['default' => 1, 'sm' => 2])
+                    ->schema(self::roomPicker())
+                    ->columnSpanFull(),
+
+                Grid::make(['default' => 1, 'sm' => 2])
+                    ->schema([
+                        DatePicker::make('moved_at')
+                            ->label('Tanggal Pindah')
+                            ->default(now())
+                            ->native(false)
+                            ->displayFormat('d/m/Y')
+                            ->maxDate(now())
+                            ->required(),
+                    ])
+                    ->columnSpanFull(),
+
                 Textarea::make('reason')
-                    ->label('Alasan / catatan')
-                    ->placeholder('contoh: ruangan direnovasi, dipindah ke Radiologi')
+                    ->label('Alasan Pindah')
                     ->rows(2)
-                    ->required(),
+                    ->required()
+                    ->columnSpanFull(),
             ])
             ->action(function (Model $record, array $data): void {
                 $to = $data['room_id'] ?? null;
 
                 if ((int) $to === (int) $record->room_id) {
-                    Notification::make()->title('Ruangan tujuan sama dengan lokasi sekarang.')->warning()->send();
+                    Notification::make()->title('Ruangan Tujuan Sama Dengan Lokasi Sekarang')->warning()->send();
                     return;
                 }
 
                 $record->moveTo($to ? (int) $to : null, $data['moved_at'], $data['reason']);
 
-                Notification::make()->title('Alat berhasil dipindahkan.')->success()->send();
+                Notification::make()->title('Berhasil Dipindahkan')->success()->send();
             });
     }
 
@@ -108,7 +127,7 @@ class EquipmentFields
             ->label('Riwayat')
             ->icon(Heroicon::OutlinedClock)
             ->color('gray')
-            ->modalHeading('Riwayat penempatan')
+            ->modalHeading('Riwayat Penempatan')
             ->modalWidth('3xl')
             ->modalContent(fn (Model $record) => view('filament.movement-history', [
                 'movements' => $record->movements()->with(['fromRoom.customer', 'toRoom.customer', 'user'])->get(),

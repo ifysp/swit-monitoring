@@ -1,8 +1,7 @@
-{{-- File: resources/views/filament/movement-history.blade.php  (FILE BARU — buat folder resources/views/filament) --}}
 {{-- Isi pop-up "Riwayat penempatan" untuk Alat USG & PC. --}}
 
 @if ($movements->isEmpty())
-    <p style="text-align:center; padding:1.5rem; opacity:.6;">Belum ada riwayat penempatan.</p>
+    <p style="text-align:center; padding:1.5rem; opacity:.6;">Belum Ada Riwayat Penempatan</p>
 @else
     <div style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:.875rem;">
