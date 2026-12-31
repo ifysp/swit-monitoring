@@ -40,7 +40,7 @@ class ActivityLog extends Model
         Installation::class => 'Instalasi',
         VpLicense::class => 'Lisensi ViewPoint',
         TricefyActivation::class => 'Aktivasi Tricefy',
-        PaymentTerm::class => 'Termin penagihan',
+        PaymentTerm::class => 'Penagihan',
         ServiceVisit::class => 'Kunjungan',
     ];
 
@@ -62,23 +62,24 @@ class ActivityLog extends Model
 
     /** Nama kolom yang lebih mudah dibaca. Kolom yang tidak ada di sini ditampilkan apa adanya. */
     public const FIELD_LABELS = [
+        'started_at' => 'Jam Mulai', 'ended_at' => 'Jam Selesai',
         'name' => 'Nama', 'type' => 'Tipe', 'city' => 'Kota', 'address' => 'Alamat', 'notes' => 'Catatan',
         'pic_name' => 'PIC', 'pic_phone' => 'Telepon PIC', 'pic_email' => 'Email PIC',
         'po_number' => 'No. PO', 'po_date' => 'Tanggal PO', 'file_path' => 'File',
-        'invoice_number' => 'No. invoice', 'invoice_date' => 'Tanggal invoice', 'final_price' => 'Harga final',
-        'payment_method' => 'Cara bayar', 'ba_date' => 'Tanggal BA', 'ba_file' => 'File BA',
-        'faktur_date' => 'Tanggal tukar faktur', 'faktur_receipt_file' => 'Tanda terima',
-        'tax_invoice_number' => 'No. faktur pajak', 'tax_invoice_file' => 'File faktur pajak',
-        'room_id' => 'Ruangan', 'usg_unit_id' => 'Alat USG', 'workstation_id' => 'PC', 'installed_at' => 'Tanggal instalasi',
-        'app_version' => 'Versi', 'site_id' => 'Site ID', 'account_email' => 'Email akun', 'account_id' => 'ID akun',
-        'email_password' => 'Password email', 'tricefy_password' => 'Password Tricefy',
-        'activated_at' => 'Tanggal aktivasi', 'expires_at' => 'Berakhir',
-        'source_site_id' => 'Site asal', 'issued_at' => 'Tanggal dipasang', 'valid_until' => 'Berlaku s.d.', 'is_active' => 'Aktif',
-        'term_number' => 'Termin', 'due_date' => 'Jatuh tempo', 'amount' => 'Nominal', 'paid_at' => 'Tanggal bayar', 'proof_file' => 'Bukti bayar',
-        'serial_number' => 'SN', 'hostname' => 'Hostname', 'asset_code' => 'Kode aset', 'ownership' => 'Kepemilikan',
+        'invoice_number' => 'No. Invoice', 'invoice_date' => 'Tanggal Invoice', 'final_price' => 'Harga Final',
+        'payment_method' => 'Cara Bayar', 'ba_date' => 'Tanggal BA', 'ba_file' => 'File BA',
+        'faktur_date' => 'Tanggal Tukar Faktur', 'faktur_receipt_file' => 'Tanda Terima',
+        'tax_invoice_number' => 'No. Faktur Pajak', 'tax_invoice_file' => 'File Faktur Pajak',
+        'room_id' => 'Ruangan', 'usg_unit_id' => 'Alat USG', 'workstation_id' => 'PC', 'installed_at' => 'Tanggal Instalasi',
+        'app_version' => 'Versi', 'site_id' => 'Site ID', 'account_email' => 'Email Akun', 'account_id' => 'ID Akun',
+        'email_password' => 'Password Email', 'tricefy_password' => 'Password Tricefy',
+        'activated_at' => 'Tanggal Aktivasi', 'expires_at' => 'Berakhir',
+        'source_site_id' => 'Site Asal', 'issued_at' => 'Tanggal Dipasang', 'valid_until' => 'Berlaku S.d.', 'is_active' => 'Aktif',
+        'term_number' => 'Cicilan Ke', 'due_date' => 'Jatuh Tempo', 'amount' => 'Nominal', 'paid_at' => 'Tanggal Bayar', 'proof_file' => 'Bukti Bayar',
+        'serial_number' => 'SN', 'hostname' => 'Hostname', 'asset_code' => 'Kode Aset', 'ownership' => 'Kepemilikan',
         'processor' => 'Processor', 'motherboard' => 'Motherboard', 'gpu' => 'GPU', 'ram' => 'RAM', 'monitor' => 'Monitor', 'os' => 'OS',
-        'vendor' => 'Vendor', 'purchase_date' => 'Tanggal beli', 'purchase_invoice' => 'No. Purchase Request', 'purchase_price' => 'Harga beli', 'warranty_until' => 'Garansi s.d.',
-        'handed_over_at' => 'Tanggal serah', 'handed_over_invoice_id' => 'Invoice penyerahan', 'delivered_workstation_id' => 'PC diserahkan', 'status' => 'Status', 'brand' => 'Merk', 'model' => 'Model',
+        'vendor' => 'Vendor', 'purchase_date' => 'Tanggal Beli', 'purchase_invoice' => 'No. Purchase Request', 'purchase_price' => 'Harga Beli', 'warranty_until' => 'Garansi S.d.',
+        'handed_over_at' => 'Tanggal Serah', 'handed_over_invoice_id' => 'Invoice Penyerahan', 'delivered_workstation_id' => 'PC Diserahkan', 'status' => 'Status', 'brand' => 'Merk', 'model' => 'Model',
     ];
 
     public function getTypeLabelAttribute(): string
