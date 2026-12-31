@@ -94,7 +94,7 @@ class StatsOverview extends StatsOverviewWidget
                 ->description($tricefyPending ? "{$tricefyPending} Menunggu Aktivasi" : 'Semua Sudah Aktivasi')
                 ->descriptionIcon($tricefyPending ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
                 ->color($tricefyPending ? 'warning' : 'success')
-                ->url(TricefyAccountResource::getUrl()),
+                ->url(TricefyAccountResource::getUrl('index', ['activeTab' => $tricefyPending ? 'belum' : 'aktif'])),
 
             Stat::make('Penjualan Bulan Ini', Rupiah::format($salesMonthTotal))
                 ->description("{$salesMonthCount} Invoice Terbit · " . now()->locale('id')->translatedFormat('F Y'))

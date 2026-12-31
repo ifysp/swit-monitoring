@@ -36,7 +36,7 @@ class TricefyAttentionTable extends TableWidget
                 ->select('installations.*')
                 ->orderByRaw('tricefy_activations.expires_at IS NOT NULL, tricefy_activations.expires_at ASC'))
             ->defaultPaginationPageOption(5)
-            ->recordUrl(fn () => TricefyAccountResource::getUrl())
+            ->recordUrl(fn (Installation $record) => TricefyAccountResource::getUrl('index', ['activeTab' => ! $record->activation ? 'belum' : ($record->activation->expires_at?->isPast() ? 'berakhir' : 'segera')]))
             ->columns([
                 TextColumn::make('room.customer.name')
                     ->label('Customer')

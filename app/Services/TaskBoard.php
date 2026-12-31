@@ -138,7 +138,7 @@ class TaskBoard
                     $visit->visited_at?->locale('id')->translatedFormat('j M'),
                 ])->filter()->implode(' · '),
                 'Buka Catatan',
-                ServiceVisitResource::getUrl(),
+                ServiceVisitResource::getUrl('index', ['activeTab' => 'belum']),
             ));
     }
 
@@ -163,7 +163,7 @@ class TaskBoard
                         $first->installed_at ? 'Diinstal ' . $first->installed_at->locale('id')->translatedFormat('j M') : null,
                     ])->filter()->implode(' · '),
                     'Aktivasi',
-                    TricefyAccountResource::getUrl(),
+                    TricefyAccountResource::getUrl('index', ['activeTab' => 'belum']),
                 );
             })
             ->values();
@@ -211,7 +211,7 @@ class TaskBoard
                         'Siapkan PO Perpanjangan',
                     ])->filter()->implode(' · '),
                     'Lihat',
-                    TricefyAccountResource::getUrl(),
+                    TricefyAccountResource::getUrl('index', ['activeTab' => 'segera']),
                     $days,
                 );
             });

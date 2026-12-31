@@ -124,7 +124,7 @@ class ReminderCollector
                     'level' => $days <= 7 ? 'danger' : 'warning',
                     'title' => $days === 0 ? "Kontrak Tricefy BERAKHIR HARI INI — {$who}" : "Kontrak Tricefy berakhir {$days} hari lagi — {$who}",
                     'body' => "{$installation->account_email} · berakhir {$expires->format('d/m/Y')} · siapkan PO/invoice perpanjangan",
-                    'url' => TricefyAccountResource::getUrl(),
+                    'url' => TricefyAccountResource::getUrl('index', ['activeTab' => 'segera']),
                 ];
             })
             ->filter()
