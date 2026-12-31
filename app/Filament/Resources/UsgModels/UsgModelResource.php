@@ -54,17 +54,17 @@ class UsgModelResource extends Resource
             ->components([
                 TextInput::make('brand')
                     ->label('Merk')
+                    ->placeholder('GE')
                     ->required()
                     ->maxLength(100)
-                    ->placeholder('contoh: GE')
                     // saran merk yang sudah pernah diinput
                     ->datalist(fn () => UsgModel::query()->distinct()->orderBy('brand')->pluck('brand')->all()),
 
                 TextInput::make('model')
                     ->label('Model')
+                    ->placeholder('Voluson E10')
                     ->required()
                     ->maxLength(150)
-                    ->placeholder('contoh: Voluson E10')
                     // tidak boleh dobel untuk merk yang sama (termasuk yang terhapus)
                     ->rule(fn (?\Illuminate\Database\Eloquent\Model $record, $get) => \App\Filament\Support\UniqueCheck::rule(
                         UsgModel::class, 'model', 'Model', $record,
@@ -73,7 +73,6 @@ class UsgModelResource extends Resource
 
                 Toggle::make('is_active')
                     ->label('Aktif')
-                    ->helperText('Matikan untuk menyembunyikan dari pilihan form instalasi.')
                     ->default(true)
                     ->columnSpanFull(),
 
@@ -88,32 +87,29 @@ class UsgModelResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->defaultSort('brand')
-            ->striped()
+            ->defaultSort('model')
+            ->modifyQueryUsing(fn (Builder $query) => $query->withCount('units'))
+            ->paginated([30, 60, 'all'])
+            ->defaultPaginationPageOption('all')
+            ->contentGrid(['md' => 2, 'xl' => 3])
             ->columns([
-                TextColumn::make('brand')
-                    ->label('Merk')
-                    ->badge()
-                    ->color('gray')
-                    ->searchable()
-                    ->sortable(),
-
-                TextColumn::make('model')
-                    ->label('Model')
-                    ->weight('medium')
-                    ->searchable()
-                    ->sortable()
-                    ->description(fn (UsgModel $r) => $r->notes),
-
-                ToggleColumn::make('is_active')
-                    ->label('Aktif')
-                    ->sortable(),
-
-                TextColumn::make('updated_at')
-                    ->label('Diubah')
-                    ->since()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                \Filament\Tables\Columns\Layout\Split::make([
+                    \Filament\Tables\Columns\Layout\Stack::make([
+                        TextColumn::make('model')
+                            ->weight('semibold')
+                            ->searchable()
+                            ->color(fn (UsgModel $record) => $record->is_active ? null : 'gray'),
+                        TextColumn::make('usage')
+                            ->state(fn (UsgModel $record) => $record->brand . ' · ' . match (true) {
+                                ! $record->is_active => 'Nonaktif',
+                                $record->units_count > 0 => "Dipakai {$record->units_count} Unit",
+                                default => 'Belum Dipakai',
+                            })
+                            ->color(fn (UsgModel $record) => $record->is_active && $record->units_count > 0 ? 'info' : 'gray')
+                            ->size('xs'),
+                    ]),
+                    ToggleColumn::make('is_active')->grow(false),
+                ]),
             ])
             ->filters([
                 SelectFilter::make('brand')
@@ -123,23 +119,17 @@ class UsgModelResource extends Resource
                     ->label('Status')
                     ->trueLabel('Aktif')
                     ->falseLabel('Nonaktif'),
-                TrashedFilter::make()
-                    ->label('Data terhapus'),
+                TrashedFilter::make(),
             ])
             ->recordActions([
-                EditAction::make()->iconButton()->tooltip('Ubah'),
-                DeleteAction::make()->iconButton()->tooltip('Hapus'),
-                RestoreAction::make()->iconButton()->tooltip('Pulihkan'),
-                SafeForceDelete::make('Model ini masih dipakai alat USG — cukup nonaktifkan.')->iconButton()->tooltip('Hapus permanen'),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                    RestoreBulkAction::make(),
+                \Filament\Actions\ActionGroup::make([
+                    EditAction::make(),
+                    DeleteAction::make(),
+                    RestoreAction::make(),
+                    SafeForceDelete::make('Model Ini Masih Dipakai Alat USG, Cukup Nonaktifkan.')->label('Hapus Permanen'),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada model USG')
-            ->emptyStateDescription('Klik "Tambah model USG" untuk mulai.');
+            ->emptyStateHeading('Belum Ada Model USG');
     }
 
     public static function getPages(): array
