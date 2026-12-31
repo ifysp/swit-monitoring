@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-// File: app/Filament/Pages/Backups.php  (FILE BARU — di app/Filament/Pages)
 // Menu "Backup": daftar file backup, unduh, hapus, buat backup sekarang.
 
 use App\Services\BackupService;
@@ -26,16 +25,18 @@ class Backups extends Page
     protected static ?string $title = 'Backup';
     protected static ?int $navigationSort = 4;
 
-    public function getSubheading(): ?string
-    {
-        return 'Backup otomatis setiap hari jam ' . config('swit.backup.run_at', '02:00')
-            . ', disimpan ' . config('swit.backup.keep_days', 14) . ' hari. Unduh secara berkala dan simpan di luar server.';
-    }
-
     protected function getViewData(): array
     {
+        $backups = app(BackupService::class)->list();
+        $latest = $backups->first();
+
         return [
-            'backups' => app(BackupService::class)->list(),
+            'backups' => $backups,
+            'latest' => $latest,
+            'isFresh' => $latest && $latest['date']->gt(now()->subHours(36)),
+            'runAt' => config('swit.backup.run_at', '02:00'),
+            'keepDays' => (int) config('swit.backup.keep_days', 14),
+            'totalSize' => (int) $backups->sum('size'),
         ];
     }
 
@@ -43,17 +44,19 @@ class Backups extends Page
     {
         return [
             Action::make('createBackup')
-                ->label('Buat backup sekarang')
+                ->label('Buat Backup Sekarang')
                 ->icon(Heroicon::OutlinedPlus)
                 ->requiresConfirmation()
-                ->modalDescription('Proses bisa memakan beberapa detik tergantung jumlah file upload.')
+                ->modalHeading('Buat Backup Sekarang?')
+                ->modalDescription(null)
+                ->modalSubmitActionLabel('Buat Backup')
                 ->action(function (BackupService $backup): void {
                     try {
                         $name = $backup->create();
-                        Notification::make()->title("Backup dibuat: {$name}")->success()->send();
+                        Notification::make()->title("Backup Dibuat")->body($name)->success()->send();
                     } catch (Throwable $e) {
                         report($e);
-                        Notification::make()->title('Backup gagal')->body($e->getMessage())->danger()->persistent()->send();
+                        Notification::make()->title('Backup Gagal')->body($e->getMessage())->danger()->persistent()->send();
                     }
                 }),
         ];
@@ -68,13 +71,24 @@ class Backups extends Page
         }
     }
 
-    public function deleteBackup(string $name): void
+    public function deleteBackupAction(): Action
     {
-        try {
-            app(BackupService::class)->delete($name);
-            Notification::make()->title("{$name} dihapus.")->success()->send();
-        } catch (Throwable $e) {
-            Notification::make()->title($e->getMessage())->danger()->send();
-        }
+        return Action::make('deleteBackup')
+            ->label('Hapus')
+            ->icon(Heroicon::OutlinedTrash)
+            ->iconButton()
+            ->color('danger')
+            ->requiresConfirmation()
+            ->modalHeading('Hapus Backup?')
+            ->modalDescription(fn (array $arguments) => $arguments['name'] ?? null)
+            ->modalSubmitActionLabel('Hapus')
+            ->action(function (array $arguments): void {
+                try {
+                    app(BackupService::class)->delete($arguments['name'] ?? '');
+                    Notification::make()->title('Backup Dihapus')->body($arguments['name'] ?? null)->success()->send();
+                } catch (Throwable $e) {
+                    Notification::make()->title($e->getMessage())->danger()->send();
+                }
+            });
     }
 }
