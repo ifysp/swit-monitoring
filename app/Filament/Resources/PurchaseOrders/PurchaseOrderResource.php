@@ -106,7 +106,6 @@ class PurchaseOrderResource extends Resource
                 ]),
 
             Section::make('Produk Yang Dipesan')
-                ->description('Detail Paket & No. Order GE Diisi Saat Membuat Invoice.')
                 ->columnSpanFull()
                 ->schema([
                     Repeater::make('items')
