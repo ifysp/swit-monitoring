@@ -18,8 +18,7 @@
 
 <aside class="swit-login-side" aria-hidden="false">
     <div class="swit-login-brand">
-        <span class="swit-login-logo">S</span>
-        <span class="swit-login-name">SWIT</span>
+        <img src="{{ asset('images/logo-dark.svg') }}" alt="SWIT Monitoring" style="height:2.75rem; width:auto;">
     </div>
 
     <figure class="swit-login-quote">
