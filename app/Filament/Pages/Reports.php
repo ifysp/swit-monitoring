@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-// File: app/Filament/Pages/Reports.php  (GANTI SELURUH ISI — versi R-01)
 // Halaman Laporan: filter periode & customer, ringkasan, dan tombol unduh Excel.
 
 use App\Enums\Product;
@@ -14,8 +13,6 @@ use App\Models\Workstation;
 use App\Support\ExcelExport;
 use App\Support\Rupiah;
 use BackedEnum;
-use Filament\Actions\Action;
-use Filament\Actions\ActionGroup;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Database\Eloquent\Builder;
@@ -141,7 +138,18 @@ class Reports extends Page
             'count' => $items->where('product', $p)->count(),
         ]);
 
+        $activePeriod = collect(['bulan', 'bulan_lalu', 'tahun', 'tahun_lalu'])->first(function (string $period) {
+            $from = $this->from;
+            $until = $this->until;
+            $this->setPeriod($period);
+            $match = $this->from === $from && $this->until === $until;
+            [$this->from, $this->until] = [$from, $until];
+
+            return $match;
+        });
+
         return [
+            'activePeriod' => $activePeriod,
             'customers' => Customer::query()->orderBy('name')->pluck('name', 'id'),
             'periodLabel' => $this->periodLabel(),
             'totals' => [
@@ -150,7 +158,11 @@ class Reports extends Page
                 'paid' => Rupiah::format($paidOfThese),
                 'outstanding' => Rupiah::format(max(0, $sales - $paidOfThese)),
                 'received' => Rupiah::format($received),
+                'paidPercent' => $sales > 0 ? (int) round($paidOfThese / $sales * 100) : 0,
+                'unpaidCount' => $invoices->filter(fn (Invoice $i) => $this->paidOf($i) < (int) $i->final_price)->count(),
             ],
+            'maxMonth' => max(1, (int) $byMonth->max(fn (array $row) => max($row['sales'], $row['received']))),
+            'totalItems' => max(1, $items->count()),
             'byMonth' => $byMonth,
             'byCustomer' => $byCustomer,
             'byProduct' => $byProduct,
@@ -158,38 +170,7 @@ class Reports extends Page
     }
 
     // ================= EXPORT EXCEL =================
-
-    protected function getHeaderActions(): array
-    {
-        return [
-            ActionGroup::make([
-                Action::make('exportInvoices')
-                    ->label('Invoice (periode ini)')
-                    ->icon(Heroicon::OutlinedReceiptPercent)
-                    ->action(fn () => $this->exportInvoices()),
-                Action::make('exportTerms')
-                    ->label('Penagihan (Periode Ini)')
-                    ->icon(Heroicon::OutlinedBanknotes)
-                    ->action(fn () => $this->exportTerms()),
-                Action::make('exportAssets')
-                    ->label('Daftar instalasi & aset (semua)')
-                    ->icon(Heroicon::OutlinedComputerDesktop)
-                    ->action(fn () => $this->exportAssets()),
-                Action::make('exportPcs')
-                    ->label('Daftar PC (semua)')
-                    ->icon(Heroicon::OutlinedCpuChip)
-                    ->action(fn () => $this->exportPcs()),
-                Action::make('exportCustomers')
-                    ->label('Daftar customer (semua)')
-                    ->icon(Heroicon::OutlinedBuildingOffice2)
-                    ->action(fn () => $this->exportCustomers()),
-            ])
-                ->label('Unduh Excel')
-                ->icon(Heroicon::OutlinedArrowDownTray)
-                ->button()
-                ->color('primary'),
-        ];
-    }
+    // Tombol unduh ada di kartu "Unduh Excel" pada halaman (reports.blade.php).
 
     public function exportInvoices()
     {
