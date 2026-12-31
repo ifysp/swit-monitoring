@@ -20,10 +20,10 @@ class EditCustomer extends EditRecord
         return [
             ViewAction::make()->label('Lihat'),
             DeleteAction::make()
-                ->modalDescription('Customer & semua ruangannya akan dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
+                ->modalDescription('Customer & Ruangannya Dipindah Ke Data Terhapus & Masih Bisa Dipulihkan.'),
             RestoreAction::make(),
             SafeForceDelete::make()
-                ->modalDescription('PERMANEN: customer ini beserta SEMUA ruangan, PO, invoice, pembayaran, instalasi, lisensi, aktivasi, alat USG, PC & catatan kunjungannya akan dihapus dan tidak bisa dikembalikan.'),
+                ->modalDescription('Customer Beserta Semua Ruangan, PO, Invoice, Pembayaran, Instalasi, Lisensi, Aktivasi, Alat USG, PC & Kunjungan Akan Dihapus Permanen.'),
         ];
     }
 

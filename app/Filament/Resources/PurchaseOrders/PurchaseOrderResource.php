@@ -93,7 +93,7 @@ class PurchaseOrderResource extends Resource
                         ->required(),
 
                     FileUpload::make('file_path')
-                        ->label('File PO (PDF/gambar)')
+                        ->label('File PO (PDF / Gambar)')
                         ->disk('public')
                         ->directory('purchase-orders')
                         ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])
@@ -266,7 +266,7 @@ class PurchaseOrderResource extends Resource
                     DeleteBulkAction::make(),
                 ]),
             ])
-            ->emptyStateHeading('Belum ada purchase order')
+            ->emptyStateHeading('Belum Ada Purchase Order')
             ->emptyStateDescription('Klik "PO baru" untuk mencatat PO dari rumah sakit / klinik.');
     }
 

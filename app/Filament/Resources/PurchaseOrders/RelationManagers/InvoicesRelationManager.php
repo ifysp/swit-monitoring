@@ -35,20 +35,20 @@ class InvoicesRelationManager extends RelationManager
             ->recordUrl(fn (Invoice $record) => InvoiceResource::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('invoice_number')
-                    ->label('No. invoice')
+                    ->label('No. Invoice')
                     ->fontFamily('mono')
                     ->weight('semibold')
                     ->description(fn (Invoice $record) => $record->invoice_date?->format('d/m/Y')),
                 TextColumn::make('items.product')->label('Produk')->badge(),
                 TextColumn::make('final_price')
-                    ->label('Harga final')
+                    ->label('Harga Final')
                     ->formatStateUsing(fn ($state) => Rupiah::format($state))
                     ->alignEnd(),
                 TextColumn::make('payment_method')->label('Bayar')->badge(),
             ])
             ->headerActions([
                 Action::make('createInvoice')
-                    ->label('Buat invoice')
+                    ->label('Buat Invoice')
                     ->icon(Heroicon::OutlinedPlus)
                     ->url(fn () => InvoiceResource::getUrl('create', ['purchase_order' => $this->getOwnerRecord()->getKey()])),
             ])
@@ -58,7 +58,7 @@ class InvoicesRelationManager extends RelationManager
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->url(fn (Invoice $record) => InvoiceResource::getUrl('view', ['record' => $record])),
             ])
-            ->emptyStateHeading('Belum ada invoice')
+            ->emptyStateHeading('Belum Ada Invoice')
             ->emptyStateDescription('Klik "Buat invoice" — produk dari PO akan terisi otomatis.');
     }
 }

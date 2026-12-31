@@ -19,6 +19,6 @@ class CreateCustomer extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'Customer tersimpan. Silakan tambahkan ruangan.';
+        return 'Customer Tersimpan, Tambahkan Ruangan';
     }
 }

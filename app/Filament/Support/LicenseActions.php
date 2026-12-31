@@ -184,7 +184,7 @@ class LicenseActions
             ->schema(static::form())
             ->action(function (InvoiceItem $record, array $data): void {
                 static::store($record->installation, $data);
-                Notification::make()->title('Lisensi tersimpan.')->success()->send();
+                Notification::make()->title('Lisensi Tersimpan')->success()->send();
             });
     }
 
@@ -229,7 +229,7 @@ class LicenseActions
             ->schema(static::form())
             ->action(function (Installation $record, array $data): void {
                 static::store($record, $data);
-                Notification::make()->title('Lisensi tersimpan.')->success()->send();
+                Notification::make()->title('Lisensi Tersimpan')->success()->send();
             });
     }
 

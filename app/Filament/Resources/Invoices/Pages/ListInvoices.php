@@ -16,7 +16,7 @@ class ListInvoices extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('Invoice baru')
+                ->label('Invoice Baru')
                 ->icon('heroicon-o-plus'),
         ];
     }

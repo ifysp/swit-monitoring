@@ -16,7 +16,7 @@ class ListPurchaseOrders extends ListRecords
     {
         return [
             CreateAction::make()
-                ->label('PO baru')
+                ->label('PO Baru')
                 ->icon('heroicon-o-plus'),
         ];
     }

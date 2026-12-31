@@ -49,7 +49,7 @@ class PurchaseOrdersRelationManager extends RelationManager
             ])
             ->headerActions([
                 Action::make('createPo')
-                    ->label('PO baru')
+                    ->label('PO Baru')
                     ->icon(Heroicon::OutlinedPlus)
                     ->url(fn () => PurchaseOrderResource::getUrl('create', ['customer' => $this->getOwnerRecord()->getKey()])),
             ])

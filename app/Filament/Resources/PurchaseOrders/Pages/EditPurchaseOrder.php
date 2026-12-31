@@ -20,10 +20,10 @@ class EditPurchaseOrder extends EditRecord
         return [
             ViewAction::make()->label('Lihat'),
             DeleteAction::make()
-                ->modalDescription('PO dipindah ke "Data terhapus" dan masih bisa dipulihkan.'),
+                ->modalDescription('PO Dipindah Ke Data Terhapus & Masih Bisa Dipulihkan.'),
             RestoreAction::make(),
             SafeForceDelete::make()
-                ->modalDescription('PERMANEN: PO ini beserta semua invoice, pembayaran, instalasi, lisensi & aktivasinya akan dihapus dan tidak bisa dikembalikan.'),
+                ->modalDescription('PO Beserta Invoice, Pembayaran, Instalasi, Lisensi & Aktivasi Akan Dihapus Permanen.'),
         ];
     }
 

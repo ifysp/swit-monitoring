@@ -224,29 +224,37 @@ class Installation extends Model
 
     public function releaseWorkstations(): void
     {
-                // PC SWIT yang diserahkan lewat instalasi ini & tidak dipakai instalasi lain → ikut terhapus (bisa dipulihkan)
-        $delivered = Workstation::find($this->delivered_workstation_id);
-        if ($delivered && $delivered->ownership === PcOwnership::Diserahkan && ! $this->workstationUsedElsewhere($delivered->getKey())) {
-            $delivered->delete();
-        }
+        // PC yang dipakai / diserahkan lewat instalasi ini. Bila sudah tidak dipakai instalasi aktif lain → ikut terhapus (bisa dipulihkan).
+        // Termasuk PC SWIT yang diserahkan lewat instalasi lain di invoice yang sama (mis. ViewPoint & Tricefy di 1 PC).
+        $ids = collect([$this->delivered_workstation_id, $this->workstation_id])->filter()->unique();
 
-        // PC milik RS yang didata saat instalasi ini & tidak dipakai instalasi lain → ikut dihapus (bisa dipulihkan)
-        $rsPc = Workstation::find($this->workstation_id);
-        if ($rsPc && $rsPc->ownership === PcOwnership::MilikRs && ! $this->workstationUsedElsewhere($rsPc->getKey())) {
-            $rsPc->delete();
-        }
+        Workstation::query()->whereKey($ids)->get()->each(function (Workstation $pc) {
+            if ($this->workstationUsedElsewhere($pc->getKey())) {
+                return;
+            }
+
+            $releasable = match ($pc->ownership) {
+                PcOwnership::MilikRs => (int) $pc->getKey() === (int) $this->workstation_id,
+                // PC SWIT hanya dihapus bila diserahkan lewat instalasi ini, atau lewat instalasi lain yang juga sudah dihapus
+                PcOwnership::Diserahkan => (int) $pc->getKey() === (int) $this->delivered_workstation_id
+                    || static::onlyTrashed()->where('delivered_workstation_id', $pc->getKey())->exists(),
+                default => false,
+            };
+
+            if ($releasable) {
+                $pc->delete();
+            }
+        });
     }
 
     public function reattachWorkstations(): void
     {
-        $rsPc = Workstation::onlyTrashed()->find($this->workstation_id);
-        if ($rsPc && $rsPc->ownership === PcOwnership::MilikRs) {
-            $rsPc->restore();
-        }
+        $ids = collect([$this->delivered_workstation_id, $this->workstation_id])->filter()->unique();
 
-        $delivered = Workstation::onlyTrashed()->find($this->delivered_workstation_id);
-        if ($delivered && $delivered->ownership === PcOwnership::Diserahkan) {
-            $delivered->restore();
-        }
+        Workstation::onlyTrashed()->whereKey($ids)->get()->each(function (Workstation $pc) {
+            if (in_array($pc->ownership, [PcOwnership::Diserahkan, PcOwnership::MilikRs], true)) {
+                $pc->restore();
+            }
+        });
     }
 }
