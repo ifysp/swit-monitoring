@@ -13,7 +13,6 @@ use App\Enums\VisitResult;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\ServiceVisits\ServiceVisitResource;
 use App\Filament\Resources\TricefyAccounts\TricefyAccountResource;
-use App\Filament\Resources\VpLicenses\VpLicenseResource;
 use App\Models\Installation;
 use App\Models\Invoice;
 use App\Models\PaymentTerm;
@@ -116,7 +115,7 @@ class TaskBoard
                         $license->source_site_id ? "Pinjam Dari Site {$license->source_site_id}" : null,
                     ])->filter()->implode(' · '),
                     'Ganti Ke Final',
-                    VpLicenseResource::getUrl(),
+                    \App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara']),
                     -$age,
                 );
             });

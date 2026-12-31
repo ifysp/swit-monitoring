@@ -88,7 +88,7 @@ class StatsOverview extends StatsOverviewWidget
                 ->description($tempLicenses ? "{$tempLicenses} Lisensi Sementara" : 'Semua Lisensi Final')
                 ->descriptionIcon($tempLicenses ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
                 ->color($tempLicenses ? 'warning' : 'primary')
-                ->url(\App\Filament\Resources\VpLicenses\VpLicenseResource::getUrl()),
+                ->url(\App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara'])),
 
             Stat::make('Tricefy Aktif', $tricefyActive)
                 ->description($tricefyPending ? "{$tricefyPending} Menunggu Aktivasi" : 'Semua Sudah Aktivasi')

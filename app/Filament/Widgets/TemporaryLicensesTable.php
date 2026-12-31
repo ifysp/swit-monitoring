@@ -6,7 +6,6 @@ namespace App\Filament\Widgets;
 // Lisensi ViewPoint SEMENTARA yang masih aktif (menunggu lisensi asli dari principal).
 
 use App\Enums\LicenseType;
-use App\Filament\Resources\VpLicenses\VpLicenseResource;
 use App\Models\VpLicense;
 use Filament\Actions\Action;
 use Filament\Tables\Columns\TextColumn;
@@ -28,7 +27,7 @@ class TemporaryLicensesTable extends TableWidget
                 ->where('type', LicenseType::Temporary->value)
                 ->orderBy('issued_at'))
             ->defaultPaginationPageOption(5)
-            ->recordUrl(fn () => VpLicenseResource::getUrl())
+            ->recordUrl(fn () => \App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara']))
             ->columns([
                 TextColumn::make('installation.room.customer.name')
                     ->label('Customer')
@@ -47,7 +46,7 @@ class TemporaryLicensesTable extends TableWidget
                 Action::make('all')
                     ->label('Semua')
                     ->link()
-                    ->url(VpLicenseResource::getUrl()),
+                    ->url(\App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara'])),
             ])
             ->emptyStateHeading('Tidak Ada Lisensi Sementara')
             ->emptyStateIcon('heroicon-o-check-circle');

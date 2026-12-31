@@ -10,7 +10,6 @@ use App\Enums\LicenseType;
 use App\Enums\Product;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\TricefyAccounts\TricefyAccountResource;
-use App\Filament\Resources\VpLicenses\VpLicenseResource;
 use App\Models\Installation;
 use App\Models\PaymentTerm;
 use App\Models\ReminderLog;
@@ -158,7 +157,7 @@ class ReminderCollector
                     'level' => 'warning',
                     'title' => "Lisensi ViewPoint sementara sudah {$age} hari — {$who}",
                     'body' => "Site {$license->installation?->site_id} masih memakai lisensi dari {$license->source_site_id}. Tanyakan lisensi asli ke principal.",
-                    'url' => VpLicenseResource::getUrl(),
+                    'url' => \App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara']),
                 ];
             })
             ->filter()
