@@ -51,7 +51,7 @@ class WorkstationsRelationManager extends RelationManager
             ])
             ->headerActions([
                 Action::make('openPcMenu')
-                    ->label('Buka menu PC')
+                    ->label('Buka Menu PC')
                     ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
                     ->color('gray')
                     ->url(WorkstationResource::getUrl()),

@@ -13,7 +13,6 @@ use App\Enums\VisitResult;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\ServiceVisits\ServiceVisitResource;
 use App\Filament\Resources\TricefyAccounts\TricefyAccountResource;
-use App\Filament\Resources\VpLicenses\VpLicenseResource;
 use App\Models\Installation;
 use App\Models\Invoice;
 use App\Models\PaymentTerm;
@@ -116,7 +115,7 @@ class TaskBoard
                         $license->source_site_id ? "Pinjam Dari Site {$license->source_site_id}" : null,
                     ])->filter()->implode(' · '),
                     'Ganti Ke Final',
-                    VpLicenseResource::getUrl(),
+                    \App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara']),
                     -$age,
                 );
             });
@@ -139,7 +138,7 @@ class TaskBoard
                     $visit->visited_at?->locale('id')->translatedFormat('j M'),
                 ])->filter()->implode(' · '),
                 'Buka Catatan',
-                ServiceVisitResource::getUrl(),
+                ServiceVisitResource::getUrl('index', ['activeTab' => 'belum']),
             ));
     }
 
@@ -164,7 +163,7 @@ class TaskBoard
                         $first->installed_at ? 'Diinstal ' . $first->installed_at->locale('id')->translatedFormat('j M') : null,
                     ])->filter()->implode(' · '),
                     'Aktivasi',
-                    TricefyAccountResource::getUrl(),
+                    TricefyAccountResource::getUrl('index', ['activeTab' => 'belum']),
                 );
             })
             ->values();
@@ -212,7 +211,7 @@ class TaskBoard
                         'Siapkan PO Perpanjangan',
                     ])->filter()->implode(' · '),
                     'Lihat',
-                    TricefyAccountResource::getUrl(),
+                    TricefyAccountResource::getUrl('index', ['activeTab' => 'segera']),
                     $days,
                 );
             });

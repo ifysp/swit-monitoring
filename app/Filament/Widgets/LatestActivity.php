@@ -21,7 +21,7 @@ class LatestActivity extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Aktivitas terbaru')
+            ->heading('Aktivitas Terbaru')
             ->query(fn () => ActivityLog::query()->with('user')->latest('created_at')->limit(10))
             ->paginated(false)
             ->columns([
@@ -41,6 +41,6 @@ class LatestActivity extends TableWidget
                     ->link()
                     ->url(ActivityLogResource::getUrl()),
             ])
-            ->emptyStateHeading('Belum ada aktivitas');
+            ->emptyStateHeading('Belum Ada Aktivitas');
     }
 }

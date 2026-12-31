@@ -77,7 +77,7 @@ class VpLicenseResource extends Resource
                         ? $record->days_active . ' hari menunggu lisensi asli'
                         : null),
 
-                TextColumn::make('valid_until')->label('Berlaku s.d.')->date('d/m/Y')->placeholder('-'),
+                TextColumn::make('valid_until')->label('Berlaku Sampai')->date('d/m/Y')->placeholder('-'),
 
                 TextColumn::make('original_name')
                     ->label('File')

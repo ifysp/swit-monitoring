@@ -88,13 +88,13 @@ class StatsOverview extends StatsOverviewWidget
                 ->description($tempLicenses ? "{$tempLicenses} Lisensi Sementara" : 'Semua Lisensi Final')
                 ->descriptionIcon($tempLicenses ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
                 ->color($tempLicenses ? 'warning' : 'primary')
-                ->url(\App\Filament\Resources\VpLicenses\VpLicenseResource::getUrl()),
+                ->url(\App\Filament\Resources\ViewpointInstallations\ViewpointInstallationResource::getUrl('index', ['activeTab' => 'sementara'])),
 
             Stat::make('Tricefy Aktif', $tricefyActive)
                 ->description($tricefyPending ? "{$tricefyPending} Menunggu Aktivasi" : 'Semua Sudah Aktivasi')
                 ->descriptionIcon($tricefyPending ? Heroicon::OutlinedExclamationTriangle : Heroicon::OutlinedCheckCircle)
                 ->color($tricefyPending ? 'warning' : 'success')
-                ->url(TricefyAccountResource::getUrl()),
+                ->url(TricefyAccountResource::getUrl('index', ['activeTab' => $tricefyPending ? 'belum' : 'aktif'])),
 
             Stat::make('Penjualan Bulan Ini', Rupiah::format($salesMonthTotal))
                 ->description("{$salesMonthCount} Invoice Terbit · " . now()->locale('id')->translatedFormat('F Y'))

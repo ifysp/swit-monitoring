@@ -66,7 +66,7 @@ class UsgUnitResource extends Resource
                     ->required(),
 
                 TextInput::make('serial_number')
-                    ->label('Serial number (SN)')
+                    ->label('Serial Number (SN)')
                     ->required()
                     ->maxLength(100)
                     ->rule(fn (?\Illuminate\Database\Eloquent\Model $record) => \App\Filament\Support\UniqueCheck::rule(\App\Models\UsgUnit::class, 'serial_number', 'SN', $record, upper: true)),

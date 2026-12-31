@@ -3,9 +3,9 @@
 
 @php
     $rows = [
-        'Email akun' => $installation->account_email,
-        'ID akun' => $installation->account_id,
-        'Password email' => $installation->email_password,
+        'Email Akun' => $installation->account_email,
+        'ID Akun' => $installation->account_id,
+        'Password Email' => $installation->email_password,
         'Password Tricefy' => $installation->tricefy_password,
     ];
 @endphp

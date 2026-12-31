@@ -21,8 +21,8 @@ class DueTermsTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Penagihan jatuh tempo')
-            ->description('Terlambat & jatuh tempo 30 hari ke depan')
+            ->heading('Penagihan Jatuh Tempo')
+            ->description('Terlambat & Jatuh Tempo 30 Hari Ke Depan')
             ->query(fn () => PaymentTerm::query()
                 ->with('invoice.purchaseOrder.customer')
                 ->whereHas('invoice')
@@ -41,7 +41,7 @@ class DueTermsTable extends TableWidget
                     ->formatStateUsing(fn ($state) => Rupiah::format($state))
                     ->alignEnd(),
                 TextColumn::make('due_date')
-                    ->label('Jatuh tempo')
+                    ->label('Jatuh Tempo')
                     ->date('d/m/Y')
                     ->description(fn (PaymentTerm $record) => $record->due_info)
                     ->badge()
@@ -53,7 +53,7 @@ class DueTermsTable extends TableWidget
                     ->link()
                     ->url(PaymentTermResource::getUrl()),
             ])
-            ->emptyStateHeading('Tidak ada tagihan jatuh tempo')
+            ->emptyStateHeading('Tidak Ada Tagihan Jatuh Tempo')
             ->emptyStateIcon('heroicon-o-check-circle');
     }
 }

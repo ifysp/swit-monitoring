@@ -428,7 +428,7 @@ class InvoiceResource extends Resource
             ->recordUrl(fn (Invoice $record) => static::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('invoice_number')
-                    ->label('No. invoice')
+                    ->label('No. Invoice')
                     ->fontFamily('mono')
                     ->weight('semibold')
                     ->searchable()

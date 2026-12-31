@@ -242,7 +242,7 @@ class InstallationsRelationManager extends RelationManager
             }
         });
 
-        Notification::make()->title('Instalasi lama tersimpan.')->success()->send();
+        Notification::make()->title('Instalasi Lama Tersimpan')->success()->send();
     }
 
     // ================= TABEL =================
@@ -277,9 +277,9 @@ class InstallationsRelationManager extends RelationManager
                         ? trim('Site ' . ($record->site_id ?? '-') . ' · v' . ($record->app_version ?? '-'))
                         : ($record->account_email ?? '-'))
                     ->description(fn (Installation $record) => $record->isViewpoint()
-                        ? ($record->activeLicense ? 'Lisensi: ' . $record->activeLicense->type?->getLabel() : 'Belum ada lisensi')
+                        ? ($record->activeLicense ? 'Lisensi: ' . $record->activeLicense->type?->getLabel() : 'Belum Ada Lisensi')
                         : Installation::tricefyStatusLabel($record->tricefy_status)),
-                TextColumn::make('installed_at')->label('Tgl instalasi')->date('d/m/Y')->sortable(),
+                TextColumn::make('installed_at')->label('Tanggal Instalasi')->date('d/m/Y')->sortable(),
             ])
             ->filters([
                 SelectFilter::make('product')->label('Produk')->options(Product::class),
@@ -302,10 +302,10 @@ class InstallationsRelationManager extends RelationManager
                     ->visible(fn (Installation $record) => ! $record->isViewpoint()),
                 ActionGroup::make([
                     Action::make('editLegacy')
-                        ->label('Ubah data lama')
+                        ->label('Ubah Data Lama')
                         ->icon(Heroicon::OutlinedPencilSquare)
                         ->visible(fn (Installation $record) => $record->is_legacy)
-                        ->modalHeading('Ubah instalasi lama')
+                        ->modalHeading('Ubah Instalasi Lama')
                         ->modalWidth('4xl')
                         ->fillForm(fn (Installation $record) => [
                             ...$record->only([
@@ -317,7 +317,7 @@ class InstallationsRelationManager extends RelationManager
                         ->schema(fn () => $this->legacyForm())
                         ->action(fn (Installation $record, array $data) => $this->saveLegacy($data, $record)),
                     Action::make('openInvoice')
-                        ->label('Buka invoice')
+                        ->label('Buka Invoice')
                         ->icon(Heroicon::OutlinedDocumentText)
                         ->visible(fn (Installation $record) => ! $record->is_legacy && $record->invoiceItem?->invoice_id)
                         ->url(fn (Installation $record) => InvoiceResource::getUrl('view', ['record' => $record->invoiceItem->invoice_id])),
@@ -326,9 +326,9 @@ class InstallationsRelationManager extends RelationManager
                     ActivationActions::credentialsForInstallation()
                         ->visible(fn (Installation $record) => ! $record->isViewpoint()),
                     DeleteAction::make()
-                        ->label('Hapus data lama')
+                        ->label('Hapus Data Lama')
                         ->visible(fn (Installation $record) => $record->is_legacy)
-                        ->modalDescription('Data instalasi lama ini (beserta lisensi & aktivasinya) akan dihapus. Alat USG & PC tetap ada.'),
+                        ->modalDescription('Lisensi & Aktivasi Ikut Terhapus. Alat USG & PC Tetap Ada.'),
                 ]),
             ])
             ->emptyStateHeading('Belum Ada Instalasi');

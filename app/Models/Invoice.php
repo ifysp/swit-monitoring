@@ -182,7 +182,7 @@ class Invoice extends Model
                 'label' => 'Instalasi',
                 'done' => $fullyInstalled,
                 'date' => $fullyInstalled ? $this->installations()->max('installed_at') : null,
-                'note' => "{$installedCount}/{$itemCount} produk",
+                'note' => "{$installedCount}/{$itemCount} Produk",
             ],
             [
                 'key' => 'aktivasi',
@@ -191,18 +191,18 @@ class Invoice extends Model
                 'date' => $tricefyCount && $activatedCount >= $tricefyCount
                     ? TricefyActivation::whereIn('installation_id', $installationIds)->max('activated_at')
                     : null,
-                'note' => $tricefyCount ? "{$activatedCount}/{$tricefyCount} akun Tricefy" : 'Tidak ada Tricefy',
+                'note' => $tricefyCount ? "{$activatedCount}/{$tricefyCount} Akun Tricefy" : 'Tidak Ada Tricefy',
             ],
             [
                 'key' => 'ba',
-                'label' => 'Berita acara',
+                'label' => 'Berita Acara',
                 'done' => $this->isBaDone(),
                 'date' => $this->ba_date,
                 'note' => null,
             ],
             [
                 'key' => 'faktur',
-                'label' => 'Tukar faktur',
+                'label' => 'Tukar Faktur',
                 'done' => $this->isFakturDone(),
                 'date' => $this->faktur_date,
                 'note' => $this->tax_invoice_number ? "FP {$this->tax_invoice_number}" : null,
@@ -244,15 +244,15 @@ class Invoice extends Model
         $current = $this->currentStage($stages);
 
         return match ($current['key'] ?? null) {
-            'instalasi' => 'Isi data instalasi tiap produk di tab Instalasi.',
-            'aktivasi' => 'Aktivasi akun Tricefy di tab Instalasi.',
-            'ba' => 'Klik tombol "Berita acara" di kanan atas.',
-            'faktur' => $this->fakturBlockedReason() ?? 'Klik tombol "Tukar faktur" di kanan atas.',
+            'instalasi' => 'Isi Data Instalasi Di Tab Instalasi',
+            'aktivasi' => 'Aktivasi Akun Tricefy Di Tab Instalasi',
+            'ba' => 'Isi Berita Acara Di Tab Berita Acara',
+            'faktur' => $this->fakturBlockedReason() ?? 'Isi Tukar Faktur Di Tab Tukar Faktur',
             'pembayaran' => $this->isScheduleValid()
                 ? 'Catat Pembayaran Di Tab Penagihan'
                 : 'Atur Jadwal Di Tab Penagihan',
             'clear' => 'Sisa Tagihan ' . Rupiah::format($this->outstanding_amount),
-            default => 'Semua tahap selesai. 🎉',
+            default => 'Semua Tahap Selesai 🎉',
         };
     }
 

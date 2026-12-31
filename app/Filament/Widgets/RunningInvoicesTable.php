@@ -20,8 +20,8 @@ class RunningInvoicesTable extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Invoice berjalan')
-            ->description('Belum clear, urut dari yang paling lama')
+            ->heading('Invoice Berjalan')
+            ->description('Belum Clear, Urut Dari Yang Paling Lama')
             ->query(fn () => Invoice::query()
                 ->with('purchaseOrder.customer')
                 // belum clear = belum ada jadwal, atau masih ada termin belum lunas
@@ -50,7 +50,7 @@ class RunningInvoicesTable extends TableWidget
                     ->link()
                     ->url(InvoiceResource::getUrl()),
             ])
-            ->emptyStateHeading('Tidak ada invoice berjalan')
+            ->emptyStateHeading('Tidak Ada Invoice Berjalan')
             ->emptyStateIcon('heroicon-o-check-circle');
     }
 }

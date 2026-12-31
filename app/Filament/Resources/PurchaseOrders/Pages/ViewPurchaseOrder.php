@@ -32,7 +32,7 @@ class ViewPurchaseOrder extends ViewRecord
     {
         return [
                         \Filament\Actions\Action::make('createInvoice')
-                ->label('Buat invoice')
+                ->label('Buat Invoice')
                 ->icon('heroicon-o-plus')
                 ->url(fn () => \App\Filament\Resources\Invoices\InvoiceResource::getUrl('create', ['purchase_order' => $this->getRecord()->getKey()])),
             EditAction::make()->label('Ubah')->icon('heroicon-o-pencil-square'),

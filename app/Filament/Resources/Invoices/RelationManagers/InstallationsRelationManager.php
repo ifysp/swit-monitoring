@@ -479,7 +479,7 @@ class InstallationsRelationManager extends RelationManager
                     ->label('Lisensi')
                     ->state(fn (InvoiceItem $record) => match (true) {
                         $record->product !== Product::Viewpoint || ! $record->installation => null,
-                        ! $record->installation->activeLicense => 'Belum ada',
+                        ! $record->installation->activeLicense => 'Belum Ada',
                         default => $record->installation->activeLicense->type->getLabel(),
                     })
                     ->badge()
@@ -510,7 +510,7 @@ class InstallationsRelationManager extends RelationManager
                     ->label('Status')
                     ->state(fn (InvoiceItem $record) => $record->installation
                         ? 'Terinstal ' . $record->installation->installed_at?->format('d/m/Y')
-                        : 'Belum diinstal')
+                        : 'Belum Diinstal')
                     ->badge()
                     ->color(fn (InvoiceItem $record) => $record->installation ? 'success' : 'warning'),
             ])
@@ -601,7 +601,7 @@ class InstallationsRelationManager extends RelationManager
 
                         });
 
-                        Notification::make()->title('Data instalasi tersimpan.')->success()->send();
+                        Notification::make()->title('Data Instalasi Tersimpan')->success()->send();
                     }),
 
                 ActivationActions::activateForItem(),
@@ -619,14 +619,14 @@ class InstallationsRelationManager extends RelationManager
                     ->color('danger')
                     ->visible(fn (InvoiceItem $record) => (bool) $record->installation)
                     ->requiresConfirmation()
-                    ->modalHeading('Batalkan data instalasi?')
-                    ->modalDescription('Data instalasi produk ini dihapus. Alat USG/PC tetap berada di ruangannya (pindahkan manual bila perlu).')
+                    ->modalHeading('Batalkan Data Instalasi?')
+                    ->modalDescription('Alat USG & PC Tetap Di Ruangannya.')
                     ->action(function (InvoiceItem $record): void {
                         $record->installation?->delete();
-                        Notification::make()->title('Data instalasi dibatalkan.')->success()->send();
+                        Notification::make()->title('Data Instalasi Dibatalkan')->success()->send();
                     }),
                 ]),
             ])
-            ->emptyStateHeading('Invoice ini belum punya produk');
+            ->emptyStateHeading('Invoice Ini Belum Punya Produk');
     }
 }

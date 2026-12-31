@@ -22,7 +22,7 @@
     {{-- Judul + persentase --}}
     <div style="display:flex; justify-content:space-between; align-items:baseline; gap:1rem; flex-wrap:wrap;">
         <div>
-            <div style="font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; opacity:.6;">Tahap saat ini</div>
+            <div style="font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; opacity:.6;">Tahap Saat Ini</div>
             <div style="font-size:1.15rem; font-weight:700;">
                 {{ $current['label'] ?? 'Selesai' }}
                 @if (! $current)
@@ -61,7 +61,7 @@
                     {{ $s['label'] }}
                 </div>
                 <div style="font-size:.78rem; margin-top:.3rem; opacity:.75;">
-                    {{ $fmt($s['date']) ?? ($s['done'] ? 'Selesai' : ($isCurrent ? 'Sedang berjalan' : 'Belum')) }}
+                    {{ $fmt($s['date']) ?? ($s['done'] ? 'Selesai' : ($isCurrent ? 'Sedang Berjalan' : 'Belum')) }}
                 </div>
                 @if ($s['note'])
                     <div style="font-size:.72rem; margin-top:.1rem; opacity:.6;">{{ $s['note'] }}</div>

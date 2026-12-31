@@ -26,7 +26,7 @@ class SafeForceDelete
             ->using(function (Model $record) use ($hint, $blockedWhen): bool {
                 if ($blockedWhen && ($reason = $blockedWhen($record))) {
                     Notification::make()
-                        ->title('Tidak bisa dihapus permanen')
+                        ->title('Tidak Bisa Dihapus Permanen')
                         ->body($reason . ' Biarkan saja di "Data terhapus" bila tidak dipakai lagi.')
                         ->danger()
                         ->persistent()
@@ -44,8 +44,8 @@ class SafeForceDelete
                     }
 
                     Notification::make()
-                        ->title('Tidak bisa dihapus permanen')
-                        ->body('Data ini masih dipakai oleh data lain (PO, invoice, instalasi, atau alat). '
+                        ->title('Tidak Bisa Dihapus Permanen')
+                        ->body('Masih Dipakai Data Lain (PO, Invoice, Instalasi, Atau Alat). '
                             . ($hint ? $hint . ' ' : '')
                             . 'Biarkan saja di "Data terhapus" bila tidak dipakai lagi.')
                         ->danger()

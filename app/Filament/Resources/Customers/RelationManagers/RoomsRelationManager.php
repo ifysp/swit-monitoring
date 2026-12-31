@@ -119,7 +119,7 @@ class RoomsRelationManager extends RelationManager
                 DeleteAction::make()->iconButton()->tooltip('Hapus'),
                 RestoreAction::make()->iconButton()->tooltip('Pulihkan'),
                 SafeForceDelete::make()
-                    ->modalDescription('PERMANEN: ruangan ini beserta instalasi, alat USG & PC di dalamnya akan dihapus dan tidak bisa dikembalikan.')->iconButton()->tooltip('Hapus permanen'),
+                    ->modalDescription('Ruangan Beserta Instalasi, Alat USG & PC Di Dalamnya Akan Dihapus Permanen.')->iconButton()->tooltip('Hapus Permanen'),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
