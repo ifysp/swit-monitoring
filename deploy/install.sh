@@ -41,7 +41,7 @@ export DEBIAN_FRONTEND=noninteractive
 # ---------- 1. Sistem dasar ----------
 hijau "1/9 Update sistem & zona waktu Asia/Jakarta"
 # VPS baru biasanya menjalankan update otomatis dulu → tunggu sampai kunci apt dilepas
-while pgrep -x unattended-upgr >/dev/null || pgrep -x apt-get >/dev/null || pgrep -x dpkg >/dev/null; do
+while fuser /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock >/dev/null 2>&1; do
     echo "   Menunggu update otomatis Ubuntu selesai..."; sleep 10
 done
 timedatectl set-timezone Asia/Jakarta || true
