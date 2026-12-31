@@ -45,6 +45,10 @@ class AdminPanelProvider extends PanelProvider
 
             // ---------- Tampilan ----------
             ->brandName('SWIT Monitoring')
+            ->brandLogo(fn () => asset('images/logo.svg'))
+            ->darkModeBrandLogo(fn () => asset('images/logo-dark.svg'))
+            ->brandLogoHeight('2.6rem')
+            ->favicon(fn () => asset('images/favicon.svg'))
             ->colors([
                 'primary' => Color::Teal,
                 'gray'    => Color::Slate,
